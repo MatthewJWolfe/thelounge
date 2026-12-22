@@ -10,7 +10,7 @@ function lifetime(entry){
  return (entry.measured!==entry.connections?'≥ ':'')+(days?days+'d ':'')+duration((seconds%86400)*1000,0)
 }
 function drawClients(){
- if(!clients)return
+ if(!clientWindow.open||!clients)return
  const needle=$('clientFilter').value.trim().toLowerCase()
  const list=clients.filter(c=>(!$('clientOnline').checked||c.online)&&c.nickname.toLowerCase().includes(needle))
  list.sort((a,b)=>{
@@ -42,8 +42,9 @@ function drawClients(){
  $('coverage').textContent='≥ means partial duration. Unavailable means no timed sessions. (login) marks the last sign-in when no disconnect was recorded.'
  $('clientSummary').textContent=list.length+' of '+clients.length+' clients · '+list.filter(c=>c.online).length+' online'
 }
+function needsHistory(){return clientWindow.open||communityWindow.open}
 async function loadClients(){
- if(!clientWindow.open||document.hidden)return
+ if(!needsHistory()||document.hidden)return
  if(loadingClients){refreshPending=true;return}
  loadingClients=true
  $('clientRefresh').disabled=true
@@ -52,12 +53,14 @@ async function loadClients(){
   if(!res.ok)throw Error()
   const entries=await res.json()
   if(!Array.isArray(entries)||entries.some(c=>typeof c.nickname!=='string'))throw Error()
-  if(!clientWindow.open)return
+  if(!needsHistory())return
   clients=entries
   clientStamp=performance.now()
   drawClients()
+  drawCommunity()
  }catch{
   clients=null
+  drawCommunity(true)
   $('clientRows').replaceChildren()
   $('clientEmpty').hidden=false
   $('clientEmpty').textContent='Client list unavailable. Retrying shortly.'
@@ -83,7 +86,7 @@ $('clientFilter').oninput=drawClients
 $('clientOnline').onchange=drawClients
 $('clientRefresh').onclick=loadClients
 clientWindow.addEventListener('close',()=>{
- clients=null
+ if(!needsHistory())clients=null
  $('clientRows').replaceChildren()
  $('clientEmpty').hidden=false
  $('clientEmpty').textContent='Loading clients…'

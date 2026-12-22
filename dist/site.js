@@ -155,6 +155,7 @@ pane.addEventListener('click',async e=>{
  const action=e.target.closest('[data-do]')?.dataset.do
  if(!action)return
  switch(action){
+  case 'community':showWindow(communityWindow);drawCommunity();loadClients();break
   case 'clients':showWindow($('clientWindow'));loadClients();break
   case 'server':updateServer();showWindow($('serverWindow'));break
   case 'bookmark':{
@@ -186,7 +187,7 @@ function display(nextData){
   $('update').textContent='Connected · '+toronto.format(new Date())+' ET'
   $('count').textContent=total+' online'
   stamp=performance.now()
-  updateUser();updateServer()
+  updateUser();updateServer();drawActivity()
   const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges])]))
   if(lastOnline===null){
    eventLine('Connected to The Lounge.')
@@ -203,7 +204,7 @@ function unavailable(){
   snapshot=''
   $('count').textContent=''
   data=null
-  updateUser();updateServer()
+  updateUser();updateServer();drawActivity()
   render()
   $('state').textContent='Unavailable'
   $('total').textContent='—'

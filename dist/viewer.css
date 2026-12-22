@@ -212,3 +212,43 @@ summary::-webkit-details-marker{display:none}
 #clientSummary{box-shadow:inset 1px 1px #888,1px 1px white;padding:4px 6px;flex:1}
 #coverage{line-height:1.4}
 @media(max-width:500px){.clientTools{gap:4px}.clientTools label:first-child{display:none}}
+
+/* Community Stats */
+#communityWindow{width:min(568px,97vw);height:min(565px,94dvh);font-variant-numeric:tabular-nums}
+#channels #communityWindow .body{padding:9px 12px 12px;gap:9px;container-type:inline-size}
+.communitySummary{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#communityWindow fieldset{border:2px groove #fff;margin:0;padding:7px 10px 10px;min-width:0}
+#communityWindow legend{padding:0 4px}
+#communityWindow dl{display:grid;grid-template-columns:1fr auto;gap:5px;margin:0}
+#communityWindow dd{margin:0;color:#16233b;font-weight:600}
+#communityWindow #communityChart{flex:1;min-height:145px;display:flex;flex-direction:column}
+#communityChart .inset{flex:1;display:flex;min-height:95px;padding:5px 9px}
+#communityYears{display:flex;flex:1;min-width:max-content;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#e4e7ea calc(25% - 1px),#e4e7ea 25%);background-origin:content-box;background-clip:content-box;padding:20px 0}
+#communityYears>div{flex:1;min-width:34px;text-align:center;position:relative;border-bottom:1px solid #868686}
+#communityYears>div>div{height:100%;display:flex;align-items:flex-end;justify-content:center}
+#communityYears i{display:block;background:var(--ink);width:58%;max-width:52px;position:relative}
+#communityYears>div:last-child i,#communityYears>div:hover i{background:var(--accent)}
+#communityYears b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 11px/18px Tahoma,Arial,sans-serif}
+#communityYears span{font-size:11px;display:block;padding-top:3px}
+.communityRank,.communityFoot{display:flex;align-items:center;gap:7px}
+#communitySort{font:inherit;background:white;color:black;box-shadow:var(--sunken);padding:3px 6px;height:24px;border:0;min-width:165px}
+#communityWindow .communityTable{padding:2px}
+#communityWindow table{border-spacing:0;table-layout:fixed;width:100%}
+#communityWindow th{background:var(--face);box-shadow:var(--raised);font-style:normal;text-align:left}
+#communityWindow :is(td,th){height:23px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#communityWindow :is(td,th):first-child{width:48px;text-align:center}
+#communityWindow :is(td,th):last-child{width:145px;text-align:right}
+#communityWindow td{border-right:1px solid #eee;border-bottom:1px solid #eee}
+#communityWindow tbody tr:hover{background:#e6f0fa}
+#communityWindow td .ico{vertical-align:middle;margin-right:7px}
+#communityWindow td[colspan]{width:auto;text-align:center}
+#communityNote{color:#303030}
+.communityFoot{margin-top:auto;justify-content:space-between}
+#channels .communityFoot button{padding:4px 10px;min-height:25px;box-shadow:var(--raised)}
+#channels .communityFoot button:active{box-shadow:var(--sunken)}
+@container (max-width:455px){
+ .communitySummary{grid-template-columns:1fr;gap:5px}
+ #communityWindow :is(th,td):last-child{width:125px}
+ #communityWindow :is(th,td){padding-inline:4px}
+ #communityWindow :is(th,td):first-child{width:37px}
+}

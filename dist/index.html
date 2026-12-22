@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,noarchive">
 <title>The Lounge — TeamSpeak</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="windows.js"></script><script defer src="info.js"></script><script defer src="site.js"></script><script defer src="clients.js"></script>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="windows.js"></script><script defer src="info.js"></script><script defer src="site.js"></script><script defer src="clients.js"></script><script defer src="community.js"></script>
 </head>
 <body>
 <header>
@@ -18,7 +18,7 @@
 <div class="menus">
 <details><summary>Connections</summary><div><button data-do="server">Server Connection Info</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
-<details><summary>View</summary><div><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
+<details><summary>View</summary><div><button data-do="community" aria-haspopup="dialog" aria-controls="communityWindow">Community Stats</button><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
 <details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
@@ -97,6 +97,41 @@
 </div>
 <div id="coverage" hidden></div>
 <div class="clientFoot"><span id="clientSummary" role="status"></span><button class="close" data-win="close">Close</button></div>
+</div>
+</dialog>
+<dialog class="window popup" id="communityWindow" aria-labelledby="communityTitle">
+<div class="caption"><span class="ico clientListIcon"></span><span class="winTitle" id="communityTitle">Community Stats</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body">
+<div class="communitySummary">
+<fieldset><legend>Activity</legend>
+<dl>
+<dt>Online now</dt><dd id="communityOnline">—</dd>
+<dt>Channels in use</dt><dd id="communityRooms">—</dd>
+<dt>Seen in last 7 days</dt><dd id="communityWeek">—</dd>
+<dt>Seen in last 30 days</dt><dd id="communityMonth">—</dd>
+</dl></fieldset>
+<fieldset><legend>All time</legend>
+<dl>
+<dt>Unique clients</dt><dd id="communityClients">—</dd>
+<dt>Total connections</dt><dd id="communityConnections">—</dd>
+<dt>Recorded time</dt><dd id="communityTime">—</dd>
+<dt>First connection</dt><dd id="communityFirst">—</dd>
+</dl></fieldset>
+</div>
+<fieldset id="communityChart"><legend>New clients by year</legend>
+<div class="inset"><div id="communityYears" role="list" aria-label="First connections by Toronto calendar year"></div></div>
+</fieldset>
+<div class="communityRank">
+<label for="communitySort">Top 5 by</label>
+<select id="communitySort"><option value="connections">Total connections</option><option value="seconds">Recorded time</option><option value="firstConnected">Earliest connection</option></select>
+</div>
+<div class="inset communityTable">
+<table aria-label="Community rankings">
+<thead><tr><th scope="col">Rank</th><th scope="col">Nickname</th><th id="communityMetric" scope="col">Total connections</th></tr></thead>
+<tbody id="communityLeaders"></tbody></table>
+</div>
+<div id="communityNote" role="status">Loading community history…</div>
+<div class="communityFoot"><button data-do="clients"><span class="ico clientListIcon"></span>Client List</button><button class="close" data-win="close">Close</button></div>
 </div>
 </dialog>
 </section>
