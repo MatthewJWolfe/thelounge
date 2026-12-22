@@ -88,8 +88,15 @@ function bytes(value){
 }
 function updateUser(){
  if(!openUser)return
- const room=data?.find(r=>r.users.includes(openUser.name))
- const m=room?.details?.[room.users.indexOf(openUser.name)]
+ const room=data?.find(r=>openUser.profile?r.details.some(d=>d.profile===openUser.profile):r.users.includes(openUser.name))
+ const i=room&&(openUser.profile?room.details.findIndex(d=>d.profile===openUser.profile):room.users.indexOf(openUser.name))
+ const m=room?.details?.[i]
+ if(m){
+  openUser.name=room.users[i]
+  openUser.profile=m.profile
+  $('infoTitle').textContent='Connection Info – '+openUser.name
+ }
+ $('showProfile').disabled=!m
  openUser.m=m
  $('stats').hidden=!m
  $('notice').textContent=!data?'Live information unavailable.':!room?'This user has disconnected.':!m?'Waiting for connection details…':''
@@ -111,7 +118,7 @@ function updateUser(){
 function showInfo(row){
  if(row.person){
   $('infoTitle').textContent='Connection Info – '+row.name
-  openUser={name:row.name}
+  openUser={name:row.name,profile:row.profile}
   updateUser()
   showWindow($('info'))
  }else{
@@ -153,3 +160,126 @@ function updateServer(){
  $('sTraffic').replaceChildren(...rows)
 }
 setInterval(()=>{counters();if($('serverWindow').open)serverClock()},1000)
+
+// Client Stats follows one live connection, even after Connection Info closes.
+const profileWindow=document.getElementById('profileWindow')
+let profileView=null
+function profileClock(seconds){
+ return duration(seconds*1000,0)
+}
+function profileTable(){
+ const v=profileView
+ if(!v?.stats)return
+ const peers=v.peers
+ $('visitsTab').setAttribute('aria-pressed',String(!peers))
+ $('peersTab').setAttribute('aria-pressed',String(peers))
+ const names={name:peers?'Nickname':'Channel',visits:'Visits',seconds:peers?'Shared time':'Time'}
+ for(const btn of profileWindow.querySelectorAll('[data-order]')){
+  const key=btn.dataset.order,sorted=key===v.order
+  btn.parentElement.hidden=key==='visits'&&peers
+  btn.textContent=names[key]+(sorted?(v.asc?' ▲':' ▼'):'')
+  btn.parentElement.setAttribute('aria-sort',sorted?(v.asc?'ascending':'descending'):'none')
+ }
+ const rows=(peers?v.stats.peers:v.stats.rooms).slice()
+ const name=r=>peers?r.nickname:r.name
+ rows.sort((a,b)=>{
+  const byName=name(a).localeCompare(name(b),undefined,{numeric:true,sensitivity:'base'})
+  const diff=v.order==='name'?byName:a[v.order]-b[v.order]
+  return (v.asc?diff:-diff)||byName
+ })
+ const frag=document.createDocumentFragment()
+ for(const entry of rows){
+  const tr=tag('tr',''),cell=tag('td','')
+  cell.title=name(entry)
+  const icon=ico(peers?'offline':'channel')
+  cell.append(icon,document.createTextNode(name(entry)))
+  tr.append(cell)
+  if(!peers)tr.append(tag('td',entry.visits.toLocaleString()))
+  tr.append(tag('td',profileClock(entry.seconds)))
+  frag.append(tr)
+ }
+ $('profileRows').replaceChildren(frag)
+ $('profileEmpty').hidden=!!rows.length
+ $('profileEmpty').textContent=peers?'No time shared with another client yet.':'No channel visits recorded yet.'
+ $('profileHint').textContent=peers?'Time together across all channels. Group time counts once for each person listed.':'Each channel entry counts as a visit, including moves and returns.'
+}
+function paintProfile(p){
+ $('profileContent').hidden=false
+ $('profileSince').textContent='Tracked since '+new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(p.since*1000)+' ET'
+ $('adminOf').textContent=p.admins.join(', ')||'None'
+ $('adminOf').classList.toggle('hasAdmin',p.admins.length>0)
+ $('visitTotal').textContent=p.rooms.reduce((n,r)=>n+r.visits,0).toLocaleString()
+ $('roomTotal').textContent=profileClock(p.rooms.reduce((n,r)=>n+r.seconds,0))
+ $('sharedTotal').textContent=profileClock(p.together)
+ $('profileNotice').textContent=p.stale?'Tracking paused. Showing the last recorded totals.':''
+ profileTable()
+}
+async function refreshProfile(){
+ const v=profileView
+ if(!profileWindow.open||!v)return
+ const room=data?.find(r=>r.details.some(d=>d.profile===v.ref))
+ if(!v.ref||!room){
+  v.request?.abort()
+  $('profileNotice').textContent=!data?'Waiting for the live viewer…':!v.ref?'Channel tracking is unavailable.':'This connection has ended.'
+  return
+ }
+ const index=room.details.findIndex(d=>d.profile===v.ref)
+ $('profileTitle').textContent='Client Stats – '+room.users[index]
+ if(v.request||document.hidden)return
+ const req=v.request=new AbortController()
+ const timer=setTimeout(()=>req.abort(),12000)
+ try{
+  const res=await fetch(endpoint+'?stats='+encodeURIComponent(v.ref),{cache:'no-store',credentials:'omit',signal:req.signal})
+  if(!res.ok)throw Error()
+  const p=await res.json()
+  if(v!==profileView||req.signal.aborted)return
+  v.stats=p
+  paintProfile(p)
+ }catch{
+  if(v===profileView&&data?.some(r=>r.details.some(d=>d.profile===v.ref)))
+   $('profileNotice').textContent='Client stats unavailable. Retrying on the next update.'
+ }finally{
+  clearTimeout(timer)
+  v.request=null
+ }
+}
+function selectBreakdown(peers){
+ const v=profileView
+ if(!v)return
+ v.peers=peers
+ v.order='seconds'
+ v.asc=false
+ $('profileGrid').scrollTop=0
+ profileTable()
+}
+document.getElementById('visitsTab').onclick=()=>selectBreakdown(false)
+document.getElementById('peersTab').onclick=()=>selectBreakdown(true)
+for(const btn of profileWindow.querySelectorAll('[data-order]')){
+ btn.onclick=()=>{
+  const v=profileView
+  if(!v)return
+  const key=btn.dataset.order
+  v.asc=v.order===key?!v.asc:key==='name'
+  v.order=key
+  profileTable()
+ }
+}
+function clearProfile(){
+ profileView?.request?.abort()
+ profileView=null
+ $('profileContent').hidden=true
+ $('profileRows').replaceChildren()
+ $('adminOf').textContent=''
+ $('profileSince').textContent=''
+}
+profileWindow.addEventListener('close',()=>{if(!profileWindow.open)clearProfile()})
+document.getElementById('showProfile').onclick=()=>{
+ if(!openUser?.m)return
+ clearProfile()
+ profileView={ref:openUser.m.profile,order:'seconds',asc:false,peers:false}
+ $('profileTitle').textContent='Client Stats – '+openUser.name
+ $('profileNotice').textContent='Loading client stats…'
+ showWindow(profileWindow)
+ $('profileGrid').scrollTop=0
+ refreshProfile()
+}

@@ -82,3 +82,13 @@ Configured icons take precedence. Viewer-only defaults use The Lounge’s Mod Bu
 ## View → Community Stats
 
 The draggable window shares the Client List request and the live channel stream. It shows current occupancy, distinct client identities seen in the past 7 and 30 rolling days, and combined totals across both servers. New clients are grouped by the Toronto calendar year of each identity’s first known connection. Missing dates and untimed sessions are excluded from the corresponding rankings. The recorded time caption shows how many connections have duration data. Run node --test tests/community.test.cjs to check these calculations.
+
+## Client Stats
+
+Select an online client and open **Client Stats** in Connection Info. The Channels tab lists observed visits and cumulative connected time. The Shared time tab shows overlap by nickname across all channels, including private lounges. Each person in a group accrues one second of time with others per second. Two different peers can each accrue one second of shared time during the same second. These are connection durations and include muted, idle and away time.
+
+The lounge-channel-time.service listener subscribes to server and channel events using the host-local adapter. It runs independently of site traffic. A one-minute roster check recovers missed events and checkpoints the totals. When tracking starts, each occupied room counts as an initial visit. No time is inferred before observation or during collector downtime. The old server history does not populate channel totals.
+
+The service atomically replaces /var/lib/lounge-history/channel-time.json with mode 0600. Back this file up with the other history files. It holds numeric membership for current connections, per-room totals, per-pair totals across rooms, and tracking timestamps. It does not retain individual movements or pair-by-room records. Direct Channel Admin assignments and nicknames are read from the current server database.
+
+Anyone with access to the site can view these statistics for online clients. The viewer uses a randomly generated temporary connection reference for /api/channels?stats=... . The loopback service serves only active references from the latest snapshot. It never passes a browser parameter to ServerQuery or SQLite. Restart lounge-view.service to reload the API and socket reader after updates. Enable lounge-channel-time.service before publishing the new frontend.

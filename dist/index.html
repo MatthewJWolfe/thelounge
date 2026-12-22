@@ -6,10 +6,10 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=456bca9094a8">
-<link rel="stylesheet" href="viewer.css?v=184e371939bc">
+<link rel="stylesheet" href="viewer.css?v=c7f542ba997e">
 <script defer src="windows.js?v=132323ffcecb"></script>
-<script defer src="info.js?v=a97a4b685ce8"></script>
-<script defer src="site.js?v=e3d9d9166872"></script>
+<script defer src="info.js?v=ba78b1c1886c"></script>
+<script defer src="site.js?v=5f2615665453"></script>
 <script defer src="clients.js?v=99685307f52d"></script>
 <script defer src="community.js?v=05c6d8a88d87"></script>
 </head>
@@ -63,7 +63,40 @@
 </div>
 
 <div id="notice" role="status"></div>
-<button class="close" data-win="close">Close</button>
+<div class="profileFoot"><button id="showProfile"><span class="ico clientListIcon"></span>Client Stats</button><button class="close" data-win="close">Close</button></div>
+</div>
+</dialog>
+<dialog class="window popup" id="profileWindow" aria-labelledby="profileTitle">
+<div class="caption"><span class="ico clientListIcon"></span><span class="winTitle" id="profileTitle">Client Stats</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body">
+<div id="profileNotice" role="status">Loading client stats…</div>
+<div id="profileContent" hidden>
+<fieldset><legend>Channel activity</legend>
+<dl>
+<dt>Channel Admin</dt><dd id="adminOf"></dd>
+<dt>Channel visits</dt><dd id="visitTotal"></dd>
+<dt>Time in channels</dt><dd id="roomTotal"></dd>
+<dt>Time with others</dt><dd id="sharedTotal"></dd>
+</dl>
+</fieldset>
+<div class="profileTabs" role="group" aria-label="Client statistics">
+<button id="visitsTab" aria-pressed="true">Channels</button>
+<button id="peersTab" aria-pressed="false">Shared time</button>
+</div>
+<div class="inset" id="profileGrid">
+<table aria-label="Client statistics">
+<thead><tr>
+<th><button data-order="name">Channel</button></th>
+<th><button data-order="visits">Visits</button></th>
+<th><button data-order="seconds">Time</button></th>
+</tr></thead>
+<tbody id="profileRows"></tbody>
+</table>
+<div id="profileEmpty"></div>
+</div>
+<div id="profileHint"></div>
+</div>
+<div class="profileFoot"><span id="profileSince"></span><button class="close" data-win="close">Close</button></div>
 </div>
 </dialog>
 <dialog class="window popup" id="roomWindow" aria-labelledby="roomTitle"><div class="caption"><span class="ico roomIcon"></span><span class="winTitle" id="roomTitle">Channel Description</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>

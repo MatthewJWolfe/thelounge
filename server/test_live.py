@@ -16,8 +16,11 @@ class LiveTest(unittest.TestCase):
         self.assertFalse(changed(b'notifyclientleftview clid=8',{b'7'}))
 
     def test_stream_private(self):
-        data,h=split_snapshot(b'[{"name":"Lobby","history":[{"nickname":"offline"}]}]')
+        data,h,profiles=split_snapshot(b'[{"name":"Lobby","profiles":{"ref":{"peers":["private"]}},"history":[{"nickname":"offline"}]}]')
         self.assertNotIn(b'offline',data)
+        self.assertNotIn(b'private',data)
+        self.assertNotIn(b'private',h)
+        self.assertIn('ref',profiles)
         self.assertEqual(json.loads(h),[dict(nickname='offline')])
 
     def test_interleaved(self):

@@ -84,7 +84,7 @@ function render(){
    const nested=row.children.filter(visible)
    for(const [i,name] of row.users.entries()){
     if(query&&!row.name.toLowerCase().includes(query)&&!name.toLowerCase().includes(query))continue
-    nested.push({name,index:key+'-'+i,person:true,state:row.details?.[i]?.state,badges:row.details?.[i]?.badges,users:[],children:[]})
+    nested.push({name,index:key+'-'+i,person:true,profile:row.details?.[i]?.profile,state:row.details?.[i]?.state,badges:row.details?.[i]?.badges,users:[],children:[]})
    }
    bar.className='branch'
    btn.className='node'+(row.heading?' rule':'')+(selected===row.name&&!row.heading&&!row.person?' selected':'')
@@ -186,8 +186,8 @@ function display(nextData){
   $('update').textContent='Connected · '+toronto.format(new Date())+' ET'
   $('count').textContent=total+' online'
   stamp=performance.now()
-  updateUser();updateServer();window.drawActivity?.()
-  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges])]))
+  updateUser();updateServer();refreshProfile();window.drawActivity?.()
+  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges,d.profile])]))
   if(lastOnline===null){
    eventLine('Connected to The Lounge.')
    eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')
@@ -203,7 +203,7 @@ function unavailable(){
   snapshot=''
   $('count').textContent=''
   data=null
-  updateUser();updateServer();window.drawActivity?.()
+  updateUser();updateServer();refreshProfile();window.drawActivity?.()
   render()
   $('state').textContent='Unavailable'
   $('total').textContent='—'

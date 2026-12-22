@@ -8,7 +8,7 @@ if [ -f /etc/systemd/system/ts6-restore-roles.service ] && [ -f /root/ts6-roles/
  install -D -m644 server/role-events.conf /etc/systemd/system/ts6-restore-roles.service.d/voice-events.conf
 fi
 systemctl daemon-reload
-systemctl enable --now lounge-reader.socket lounge-view.service lounge-history.service
+systemctl enable --now lounge-reader.socket lounge-view.service lounge-history.service lounge-channel-time.service
 systemctl restart lounge-view.service
 systemctl try-restart lounge-history.service
 if systemctl is-active --quiet ts6-restore-roles.service; then

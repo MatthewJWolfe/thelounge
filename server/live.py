@@ -7,6 +7,7 @@ import time
 
 import roster
 import group_badges
+from profiles import profiles
 from history import history
 
 
@@ -27,6 +28,7 @@ class Feed:
     def __init__(self,ch):
         self.ch=ch
         self.active=set()
+        self.on_notify=None
         self.dirty=False
         self.closed=select.poll()
         self.closed.register(1,select.POLLHUP|select.POLLERR|select.POLLRDHUP)
@@ -44,6 +46,8 @@ class Feed:
         for raw in lines:
             line=raw.strip(b'\r')
             if line.startswith(b'notify'):
+                if self.on_notify:
+                    self.on_notify(line)
                 self.dirty |= changed(line,self.active)
             elif line:
                 yield line
@@ -89,6 +93,7 @@ def serve(feed):
     full=0
     tick=0
     extras={}
+    refs={}
     detail_index=0
     while True:
         feed.wait(tick)
@@ -137,8 +142,13 @@ def serve(feed):
             continue
         for client in clients:
             client['badges']=group_badges.for_client(client,groups)
+        try:
+            profiles_by_ref=profiles(clients,channels,refs)
+        except (OSError,sqlite3.Error,KeyError,ValueError,TypeError):
+            profiles_by_ref={}
         rooms=roster.public(channels,clients,descs,stats['ping'])
         rooms[0]['server']=stats
+        rooms[0]['profiles']=profiles_by_ref
         try:
             rooms[0]['history']=history(roster.DB,clients)
         except (OSError,sqlite3.Error,ValueError,KeyError):

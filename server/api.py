@@ -1,6 +1,7 @@
 """Loopback only. A single reader feeds both snapshots and browser streams."""
 import json
 import socket
+import re
 import threading
 import time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -13,25 +14,29 @@ def split_snapshot(raw):
     if not isinstance(rooms,list) or not rooms:
         raise ValueError('Empty snapshot')
     history=rooms[0].pop('history',None)
+    profiles=rooms[0].pop('profiles',{})
     return (json.dumps(rooms,separators=(',',':')).encode(),
-            json.dumps(history).encode() if isinstance(history,list) else None)
+            json.dumps(history).encode() if isinstance(history,list) else None,profiles)
 
 
 class Hub:
     def __init__(self):
         self.condition=threading.Condition()
         self.running=False
+        self.profiles={}
         self.version=0
         self.data=self.history=None
         self.until=0
 
-    def get(self,previous=0):
+    def get(self,previous=0,ref=None):
         with self.condition:
             self.until=time.monotonic()+25
             if not self.running:
                 self.running=True
                 threading.Thread(target=self.read,daemon=True).start()
             self.condition.wait_for(lambda:self.version!=previous and self.data is not None,10)
+            if ref:
+                return self.profiles.get(ref) if self.data else None
             return self.version,self.data,self.history
 
     def read(self):
@@ -45,12 +50,13 @@ class Hub:
                             line=stream.readline(LIMIT)
                             if not line.endswith(b'\n'):
                                 raise EOFError()
-                            data,history=split_snapshot(line)
+                            data,history,profiles=split_snapshot(line)
                             with self.condition:
                                 if time.monotonic()>=self.until:
                                     self.running=False
                                     self.data=self.history=None
                                     return
+                                self.profiles=profiles
                                 self.data,self.history=data,history
                                 self.version+=1
                                 self.condition.notify_all()
@@ -102,14 +108,22 @@ class API(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/api/channels?events=1':
             return self.events()
+        match=re.fullmatch(r'/api/channels\?stats=([0-9a-f]{24})',self.path)
+        if match:
+            profile=hub.get(ref=match[1])
+            return self.reply(json.dumps(profile).encode() if profile else None)
         if self.path not in ('/api/channels','/api/channels?clients=1'):
             self.send_error(404)
             return
         _,data,history=hub.get()
         payload=history if '?' in self.path else data
+        self.reply(payload)
+
+    def reply(self,payload):
         body=payload or b'{}'
         self.send_response(200 if payload else 503)
         self.send_header('Content-Type','application/json')
+        self.send_header('Cache-Control','no-store')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         self.wfile.write(body)

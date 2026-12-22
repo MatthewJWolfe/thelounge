@@ -71,6 +71,8 @@ def metrics(r,average):
         connected=max(0,time.time()-int(r['client_lastconnected']))*1000
     result=dict(state=status(r),connected=connected,idle=number(r.get('client_idle_time')),
                 ping=number(r.get('connection_ping')),average=number(average))
+    if r.get('profile'):
+        result['profile']=r['profile']
     if r.get('badges'):
         result['badges']=r['badges']
     # Report directions relative to the client.
