@@ -45,7 +45,7 @@ TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [p
 
 ## Client List
 
-Select Client List next to Server Info above the channel tree.
+Select Client List next to Server Info above the channel tree. Drag the right edge of any header to resize its column or double-click to fit the visible results. With a divider focused, use Left and Right to resize or Enter to fit. Widths are saved in this browser. Reset columns restores the automatic layout.
 
 Anyone can search the combined voice history from both servers, including offline clients. The viewer fetches /api/channels?clients=1 while the window is open. Nicknames and connection counts come from the TeamSpeak database. Last seen uses Toronto time and falls back to the last login when a disconnect is unavailable. Lifetime time sums completed sessions in the retained logs and active session durations. A ≥ marks incomplete coverage. Hover over a total for the number of sessions timed. First connected uses the earliest recorded client creation date. The client list includes imported offline identities and adds their connection counts to verified returning clients. The old server’s login records cover a longer period than its retained session logs.
 
