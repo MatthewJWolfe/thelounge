@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const endpoint='https://ts.thelounge.to/api/channels'
+const endpoint=location.hostname==='thelounge.to'?'/api/channels':'https://ts.thelounge.to/api/channels'
 const toronto=new Intl.DateTimeFormat('en-US',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit',second:'2-digit'})
 function tick(){$('clock').textContent=toronto.format(new Date())}
 tick()
@@ -139,7 +139,7 @@ pane.addEventListener('click',async e=>{
  switch(action){
   case 'server':updateServer();showWindow($('serverWindow'));break
   case 'bookmark':{
-   const value='https://ts.thelounge.to/'
+   const value='https://thelounge.to/'
    try{await navigator.clipboard.writeText(value);eventLine('Copied '+value)}
    catch{window.prompt('Copy',value)}
    break

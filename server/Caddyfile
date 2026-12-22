@@ -1,11 +1,10 @@
 {
  admin off
- auto_https disable_redirects
  servers {
   protocols h1 h2
  }
 }
-ts.thelounge.to {
+thelounge.to, ts.thelounge.to {
  tls {
   issuer acme {
    disable_http_challenge
