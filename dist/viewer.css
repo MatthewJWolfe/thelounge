@@ -371,3 +371,44 @@ summary::-webkit-details-marker{display:none}
  .historyPlot button:nth-child(odd):not(:last-child) .historyTick{visibility:hidden}
  .timeline{min-height:275px}
 }
+
+/* Tools > Bot Commands */
+#commandWindow{width:min(770px,97vw);height:min(615px,92dvh)}
+#channels #commandWindow .body{container-type:inline-size;padding:10px;gap:9px}
+.commandTools,.commandTools label,.commandFoot,.commandHint{display:flex;align-items:center;gap:7px}
+.commandTools :is(input,select){height:25px;border:0;background:white;color:black;font:inherit;box-shadow:var(--sunken);padding:3px 6px;border-radius:0}
+#commandFilter{flex:1;min-width:0}
+#commandCategory{min-width:128px}
+#commandWindow #commandGrid{padding:2px;flex:1;min-height:92px}
+#commandGrid table{table-layout:fixed;border-spacing:0;font:inherit}
+#commandGrid thead{position:sticky;top:-2px;z-index:1}
+#commandGrid :is(td,th){padding:6px 9px;text-align:left;white-space:normal;overflow-wrap:anywhere;font-style:normal}
+#commandGrid thead th{position:relative;background:var(--face);box-shadow:var(--raised)}
+#commandGrid thead th:first-child{width:112px}
+#commandGrid thead th:last-child{width:229px}
+#commandGrid thead th>span:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#commandRows td[colspan]{background:#e9eff5;border-bottom:1px solid #c6d1dd;border-top:1px solid #fff;color:#173e67}
+#commandRows td[colspan] span{font-size:11px;margin-left:12px;color:#374959}
+#commandRows [data-command]>*{border-right:1px solid #eee;border-bottom:1px solid #eee;line-height:1.4}
+#commandRows [data-command]:is(:hover,:focus-within){background:#f1f6fb}
+#commandRows th{font:600 12px Consolas,'Courier New',monospace;color:var(--ink)}
+#channels #commandRows button{justify-content:space-between;width:100%;padding:4px 7px;color:#123f78;background:#f8f8f8;box-shadow:var(--raised);text-align:left}
+#commandRows code{font:12px/1.4 Consolas,'Courier New',monospace;min-width:0}
+#commandRows svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+#commandRows button+button{margin-top:4px}
+#channels #commandRows button:hover{background:#e5f1fb}
+#channels #commandRows button:active{box-shadow:var(--sunken)}
+#commandCount{flex:1;box-shadow:inset 1px 1px #888,1px 1px white;padding:4px 6px;overflow-wrap:anywhere}
+#commandEmpty{padding:25px 10px;text-align:center}
+#channels #commandEmpty button{margin:8px auto 0;color:#123f78;text-decoration:underline}
+@container (max-width:565px){
+ #channels #resetCommandColumns,.commandTools label,#commandGrid thead{display:none}
+ #commandGrid table{display:block;width:100%!important}
+ #commandRows,#commandRows tr,#commandRows td[colspan]{display:block}
+ #commandRows td[colspan] span{display:block;margin:3px 0 0}
+ #commandRows tr[data-command]{padding:9px;border-bottom:1px solid #d8d8d8}
+ #commandGrid #commandRows [data-command]>*{display:block;padding:0;border:0}
+ #commandGrid #commandRows [data-command] td{margin-top:5px}
+ #commandCategory{min-width:0;width:108px}
+ #channels #commandRows button{min-height:31px}
+}

@@ -47,6 +47,12 @@ TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [p
 
 Drag the divider above the activity feed to change its height. Double-click the divider or press Enter while it has focus to reset. Up and Down adjust the height by one line. The browser remembers the preferred height and keeps room for the channel tree when the viewer shrinks.
 
+## Bot Commands
+
+Open Tools → Bot Commands to browse the command reference. Filter by category or search names, descriptions and examples. Select any example to copy it, then paste it into the appropriate TeamSpeak chat. Copying an example never sends a message. The reference runs entirely in the browser and works when the live roster is unavailable.
+
+Keep dist/commands.js in sync with server/bot_commands.py. Run `node --test tests/commands.test.cjs` to check command coverage, examples, filtering and clipboard behavior.
+
 ## Client List
 
 Select Client List next to Server Info above the channel tree. Drag the right edge of any header to resize its column or double-click to fit the visible results. With a divider focused, use Left and Right to resize or Enter to fit. Widths are saved in this browser. Reset columns restores the automatic layout.

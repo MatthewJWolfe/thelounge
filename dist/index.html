@@ -6,13 +6,14 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=844749462c2b">
+<link rel="stylesheet" href="viewer.css?v=69788e619405">
 <script defer src="windows.js?v=258e0575253b"></script>
 <script defer src="info.js?v=a479acc0fbad"></script>
 <script defer src="site.js?v=8f12f2e6f012"></script>
 <script defer src="clients.js?v=2251f7ef88fb"></script>
 <script defer src="community.js?v=caa6be290a6b"></script>
 <script defer src="timeline.js?v=5018e6011a74"></script>
+<script defer src="commands.js?v=4de4b2a0e944"></script>
 </head>
 <body>
 <header>
@@ -27,7 +28,7 @@
 <details><summary>Connections</summary><div><button data-do="server">Server Connection Info</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
 <details><summary>View</summary><div><button data-do="community" aria-haspopup="dialog" aria-controls="communityWindow">Community Stats</button><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
-<details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
+<details><summary>Tools</summary><div><button data-do="commands" aria-haspopup="dialog" aria-controls="commandWindow">Bot Commands</button><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
 <div class="bar">
@@ -133,6 +134,26 @@
 <div id="serverNote" role="status"></div>
 <div class="communityFoot"><button data-do="community" aria-haspopup="dialog" aria-controls="communityWindow"><span class="ico clientListIcon" aria-hidden="true"></span>Community Stats</button><button class="close" data-win="close">Close</button></div>
 </div></dialog>
+<dialog class="window popup" id="commandWindow" aria-labelledby="commandTitle">
+<div class="caption"><span class="ico chat"></span><span class="winTitle" id="commandTitle">Bot Commands</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body">
+<div class="commandTools">
+<label for="commandFilter"><span class="ico glass"></span>Find</label>
+<input type="search" id="commandFilter" aria-label="Search commands" placeholder="Search commands or descriptions…" spellcheck="false" autocomplete="off">
+<select id="commandCategory" aria-label="Command category"><option value="">All categories</option></select>
+<button id="resetCommandColumns" class="resetColumns" disabled>Reset columns</button>
+</div>
+<div class="inset" id="commandGrid">
+<table aria-label="Bot commands">
+<thead><tr><th scope="col" data-min-width="95">Command</th><th scope="col" data-min-width="150">Description</th><th scope="col" data-min-width="120">Example</th></tr></thead>
+<tbody id="commandRows"></tbody>
+</table>
+<div id="commandEmpty" hidden>No matching commands. <button>Clear filters</button></div>
+</div>
+<div class="commandHint"><span class="ico infoIcon" aria-hidden="true"></span><span>Click an example to copy it, then paste it into TeamSpeak. Message the bot directly for privacy.</span></div>
+<div class="commandFoot"><span id="commandCount" role="status"></span><button class="close" data-win="close">Close</button></div>
+</div>
+</dialog>
 <dialog class="window popup" id="clientWindow" aria-labelledby="clientTitle">
 <div class="caption"><span class="ico listIcon"></span><span class="winTitle" id="clientTitle">Client List</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
 <div class="body">
