@@ -26,10 +26,87 @@ def icon(row):
         pass
     return ''
 
-def public(channels,clients):
+import sqlite3
+import time
+import math
+
+DB='file:/var/lib/docker/volumes/teamspeak-data/_data/tsserver.sqlitedb?mode=ro'
+PRIVATE=re.compile(r'(?i)\b(?:pass(?:word|wort|wd|code)?|pw|pwd|token|secret|api[_ -]?key|privilege[_ -]?key)\b|\b(?:\d{1,3}\.){3}\d+\b|[\w.+-]+@[\w.-]+\.\w+|[?&](?:key|auth|signature)=')
+IMAGE=re.compile(r'\[img\]https?://[^\s\[\]]+\[/img\]',re.I)
+
+def clean(text):
+    if PRIVATE.search(text):
+        # A legacy channel contains connection credentials. Never send these to browsers.
+        images=[s for s in IMAGE.findall(text) if not PRIVATE.search(s)]
+        return '\n'.join(images+['[Private connection details omitted]'])
+    return text.strip()
+
+def descriptions():
+    db=sqlite3.connect(DB,uri=True,timeout=1)
+    try:
+        return {str(i):clean(d) for i,d in db.execute(
+            "SELECT id,value FROM channel_properties WHERE server_id=1 AND ident='channel_description' AND length(value)>0")}
+    finally:
+        db.close()
+
+def status(r):
+    if r.get('client_away')=='1':
+        return 'away'
+    if r.get('client_output_muted')=='1' or r.get('client_outputonly_muted')=='1' or r.get('client_output_hardware')=='0':
+        return 'deafened'
+    if r.get('client_input_muted')=='1' or r.get('client_input_hardware')=='0':
+        return 'muted'
+    return 'active'
+
+def number(value):
+    try:
+        n=float(value)
+        return n if math.isfinite(n) and n>=0 else None
+    except (TypeError,ValueError):
+        return None
+
+def metrics(r,average):
+    connected=number(r.get('connection_connected_time'))
+    if connected is None and number(r.get('client_lastconnected')):
+        connected=max(0,time.time()-int(r['client_lastconnected']))*1000
+    result=dict(state=status(r),connected=connected,idle=number(r.get('client_idle_time')),
+                ping=number(r.get('connection_ping')),average=number(average))
+    # Report directions relative to the client.
+    result['traffic']=[[number(r.get('connection_'+key.format(d))) for d in ('sent','received')]
+        for key in ('packets_{}_total','bytes_{}_total','bandwidth_{}_last_second_total',
+                    'bandwidth_{}_last_minute_total','filetransfer_bandwidth_{}')]
+    return result
+
+def details(roles,clients):
+    # Fixed numeric local commands only. The HTTP client cannot specify the query.
+    # Avoid the wrapper's 700ms pause per command by reading each response through its terminator.
+    end=time.monotonic()+3
+    stream=roles.ch
+    stream.settimeout(1)
+    buf=b''
+    for r in clients:
+        if r['client_type']!='0' or time.monotonic()>end:
+            continue
+        stream.sendall(('clientinfo clid=%d\n'%int(r['clid'])).encode())
+        while True:
+            match=re.search(rb'(?:^|[\n\r])error id=(\d+) [^\r\n]*[\r\n]',buf)
+            if match:
+                break
+            packet=stream.recv(65536)
+            if not packet or len(buf)>131072:
+                return
+            buf+=packet
+        fields=dict(x.split('=',1) for x in buf[:match.start()].decode().split() if '=' in x)
+        buf=buf[match.end():]
+        if match[1]==b'0' and fields.get('client_database_id')==r.get('client_database_id'):
+            r.update({k:v for k,v in fields.items() if k.startswith('connection_') or k=='client_outputonly_muted'})
+
+def public(channels,clients,descs=None,average=None):
+    info=defaultdict(list)
     people=defaultdict(list)
     for row in clients:
         if row['client_type']=='0':
+            info[row['cid']].append(metrics(row,average))
             people[row['cid']].append(decode(row['client_nickname']))
     rooms=[]
     indices={row['cid']:i for i,row in enumerate(channels)}
@@ -39,7 +116,8 @@ def public(channels,clients):
         spacer=re.match(r'^\[[*clr]?spacer[^\]]*\](.*)',name,re.I)
         if spacer:
             name=spacer[1].strip(' _-.')
-        rooms.append(dict(name=name or ('Other' if users else ''), users=users,
+        rooms.append(dict(name=name or ('Other' if users else ''), users=users,details=info[row['cid']],
+                          description=(descs or {}).get(row['cid'],''),
                           heading=bool(spacer and not users), parent=indices.get(row.get('pid'),-1),
                           default=row.get('channel_flag_default')=='1', icon=icon(row)))
     if people:
@@ -50,7 +128,18 @@ if __name__=='__main__':
     import roles
     roles.connect()
     try:
-        rooms=public(roles.run('channellist -icon -flags'), roles.run('clientlist'))
+        channels=roles.run('channellist -icon -flags')
+        average=roles.run('serverinfo')[0].get('virtualserver_total_ping')
+        clients=roles.run('clientlist -voice -times -away')
+        try:
+            details(roles,clients)
+        except (OSError,ValueError,EOFError):
+            pass
+        try:
+            descs=descriptions()
+        except sqlite3.Error:
+            descs={}
+        rooms=public(channels,clients,descs,average)
         print(json.dumps(rooms,separators=(',',':')))
     finally:
         roles.ssh.close()

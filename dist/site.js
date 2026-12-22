@@ -67,13 +67,19 @@ function render(){
    const nested=row.children.filter(visible)
    for(const [i,name] of row.users.entries()){
     if(query&&!row.name.toLowerCase().includes(query)&&!name.toLowerCase().includes(query))continue
-    nested.push({name,index:key+'-'+i,person:true,users:[],children:[]})
+    nested.push({name,index:key+'-'+i,person:true,state:row.details?.[i]?.state,users:[],children:[]})
    }
    bar.className='branch'
    btn.className='node'+(row.heading?' rule':'')+(selected===row.name&&!row.heading&&!row.person?' selected':'')
    btn.dataset.key=key
    btn.title=row.name||'Channel separator'
-   if(!row.heading)btn.append(ico(row.person?'person':'channel'))
+   if(row.person){
+    const icon=ico('person '+(row.state||''))
+    icon.title=labels[row.state]||'Status unavailable'
+    btn.title=row.name+' — '+icon.title
+    btn.setAttribute('aria-label',btn.title)
+    btn.append(icon)
+   }else if(!row.heading)btn.append(ico('channel'))
    if(row.name)btn.append(tag('span',row.name))
    if(row.icon)badge(row.icon,btn)
    if(row.default)btn.append(ico('house'))
@@ -83,9 +89,10 @@ function render(){
      $('choice').textContent=selected
      list.querySelector('.selected')?.classList.remove('selected')
      btn.classList.add('selected')
+     showInfo(row)
     }
    }else if(row.person){
-    btn.onclick=()=>{ $('search').value=row.name;render() }
+    btn.onclick=()=>showInfo(row)
    }else btn.disabled=true
    bar.append(btn);li.append(bar);ul.append(li)
    if(nested.length){
@@ -106,7 +113,7 @@ function render(){
      else folded.add(key)
      toggle(!subtree.hidden)
     }
-    btn.ondblclick=twist.onclick
+
    }
   }
   parent.append(ul)
@@ -130,6 +137,7 @@ pane.addEventListener('click',async e=>{
  const action=e.target.closest('[data-do]')?.dataset.do
  if(!action)return
  switch(action){
+  case 'dismiss':$('info').close();break
   case 'address':case 'bookmark':{
    const value=action==='address'?'thelounge.to':'https://ts.thelounge.to/#channels'
    try{await navigator.clipboard.writeText(value);eventLine('Copied '+value)}
@@ -145,7 +153,7 @@ pane.addEventListener('click',async e=>{
   case 'jump':$('search').value='';$('occupied').checked=false;folded.clear();render();$('rooms').querySelector('.selected')?.scrollIntoView({block:'nearest'});break
   case 'find':$('search').focus();$('search').select();break
   case 'reload':eventLine('Refreshing The Lounge…');refresh();break
-  case 'help':$('bottom').hidden=false;eventLine('Read-only viewer. Use + and − to open or close branches. Search by room or nickname.');eventLine('The tree refreshes every 15 seconds. Join TeamSpeak to talk or send messages.');break
+  case 'help':$('bottom').hidden=false;eventLine('Read-only viewer. Use + and − to open or close branches. Search by room or nickname.');eventLine('Click a user for connection info or a room for its description. Updates every 15 seconds. Join TeamSpeak to talk or send messages.');break
  }
 })
 async function refresh(){
@@ -161,7 +169,9 @@ async function refresh(){
   $('dot').className='online'
   $('update').textContent='Connected · '+toronto.format(new Date())+' ET'
   $('count').textContent=total+' online'
-  const next=JSON.stringify(data)
+  stamp=performance.now()
+  updateUser()
+  const next=JSON.stringify(data.map(({details,...row})=>[row,details?.map(d=>d.state)]))
   if(lastOnline===null){
    eventLine('Connected to The Lounge.')
    eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')
@@ -175,6 +185,7 @@ async function refresh(){
   snapshot=''
   $('count').textContent=''
   data=null
+  updateUser()
   render()
   $('state').textContent='Unavailable'
   $('total').textContent='—'
@@ -185,6 +196,7 @@ async function refresh(){
 function route(){
  const viewing=location.hash==='#channels'
  $('channels').hidden=!viewing
+ if(!viewing)$('info').close()
  if(viewing)pane.classList.remove('min')
  $('home').hidden=viewing
  for(const link of document.querySelectorAll('nav a')){

@@ -1,12 +1,31 @@
 import unittest
-from roster import public
+from roster import public, status, clean, metrics
 
 class RosterTest(unittest.TestCase):
     def test_minimum_public_data(self):
         rooms=[dict(cid='4',channel_name=r'Game\sNight',channel_topic='private')]
         clients=[dict(cid='4',client_type='1',client_nickname='query'),
                  dict(cid='4',client_type='0',client_nickname=r'A\pB',client_database_id='99')]
-        self.assertEqual(public(rooms,clients),[dict(name='Game Night',users=['A|B'],heading=False,parent=-1,default=False,icon='')])
+        self.assertEqual(public(rooms,clients),[dict(name='Game Night',users=['A|B'],heading=False,parent=-1,default=False,icon='',details=[metrics({},None)],description='')])
+
+    def test_status(self):
+        r=dict(client_input_muted='0',client_output_muted='0')
+        self.assertEqual(status(r),'active')
+        for key,expected in [('client_input_muted','muted'),('client_output_muted','deafened'),('client_away','away')]:
+            r[key]='1'
+            self.assertEqual(status(r),expected)
+        self.assertEqual(status({'client_outputonly_muted':'1'}),'deafened')
+
+    def test_privacy(self):
+        image='[img]https://example.org/foo.png[/img]'
+        text=clean('192.0.2.1 Pass: example '+image)
+        self.assertNotIn('192.0',text)
+        self.assertNotIn('Pass',text)
+        self.assertIn(image,text)
+        m=metrics({'connection_client_ip':'192.0.2.1','client_idle_time':'5000'},'11')
+        self.assertIsNone(m['ping'])
+        self.assertEqual(m['average'],11)
+        self.assertNotIn('192.0',str(m))
 
     def test_tree(self):
         rows=public([dict(cid='9',channel_name='[cspacer1]___'),

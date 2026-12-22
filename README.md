@@ -24,3 +24,11 @@ After deploying or changing channel artwork, run the following on the voice host
 cd /root/ts6-roles
 PYTHONPATH=. python3 -B /opt/lounge-web/server/sync_icons.py
 ```
+
+## Connection info and descriptions
+
+Select a user to see session and idle durations, audio state, and total received/sent traffic. The viewer prioritizes Away, Deafened, Muted, then Active. The counters advance locally between 15-second updates. ServerQuery currently supplies an average server ping, labelled accordingly. Individual ping remains null unless the client info response includes it. Traffic is displayed from the user's perspective.
+
+The socket reader uses fixed server queries, numeric client handles from the live roster, and read-only access to channel descriptions in the local SQLite volume. No client IP, stable client ID, or away message is included in the response. Session timing and traffic counters are public. Descriptions of all channels including private lounges are public. Do not store secrets in them. A basic filter suppresses apparent connection details but cannot detect every sensitive string.
+
+The browser renders a subset of BBCode with DOM nodes. External images are fetched on opening a channel with no referrer, via HTTPS from the hosts permitted by both dist/info.js and server/Caddyfile. Other image links remain clickable. Keep the host lists synchronized. To apply Caddyfile changes on an existing instance, update the bind-mounted file in place and restart only lounge-web.

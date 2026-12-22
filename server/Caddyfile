@@ -15,7 +15,7 @@ ts.thelounge.to {
   X-Content-Type-Options nosniff
   X-Robots-Tag "noindex, noarchive"
   Referrer-Policy no-referrer
-  Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+  Content-Security-Policy "default-src 'self'; img-src 'self' https://i.imgur.com https://puu.sh https://pbs.twimg.com https://media.giphy.com https://i.gyazo.com https://i.redd.it; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
  }
  handle /api/channels {
   header Access-Control-Allow-Origin "https://thelounge-to-voice.l0up.chatgpt.site"
