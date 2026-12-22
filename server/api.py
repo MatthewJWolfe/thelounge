@@ -40,6 +40,7 @@ class Hub:
             return self.version,self.data,self.history,events,reset
 
     def read(self):
+        delay=2
         while True:
             try:
                 with socket.socket(socket.AF_UNIX) as s:
@@ -52,6 +53,7 @@ class Hub:
                             if not line.endswith(b'\n'):
                                 raise EOFError()
                             data,history,profiles,activity=split_snapshot(line)
+                            delay=2
                             with self.condition:
                                 if first:
                                     self.activity.clear()
@@ -65,7 +67,8 @@ class Hub:
             except (OSError,EOFError,ValueError,TypeError,AttributeError):
                 with self.condition:
                     self.data=self.history=None
-                time.sleep(2)
+                time.sleep(delay)
+                delay=min(60,delay*2)
 
 
 hub=Hub()
@@ -117,9 +120,11 @@ class API(BaseHTTPRequestHandler):
         if self.path not in ('/api/channels','/api/channels?clients=1','/api/channels?activity=1'):
             self.send_error(404)
             return
-        _,data,history,events,_=hub.get()
         if self.path.endswith("?activity=1"):
+            with hub.condition:
+                events=[event for _,event in hub.activity]
             return self.reply(json.dumps(events).encode())
+        _,data,history,_,_=hub.get()
         payload=history if '?' in self.path else data
         self.reply(payload)
 

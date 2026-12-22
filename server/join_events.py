@@ -1,4 +1,5 @@
 """Separate TeamSpeak join notifications from replies on a local query channel."""
+from query_pace import paced
 import socket
 import time
 
@@ -12,7 +13,7 @@ class JoinChannel:
 
     def sendall(self, data):
         self.channel.settimeout(12)
-        self.channel.sendall(data)
+        paced(self.channel.sendall,data)
         self.last_command=time.monotonic()
 
     def read(self):
@@ -62,7 +63,7 @@ class JoinChannel:
 
 
 def watch(query, scan):
-    query.connect()
+    paced(query.connect)
     try:
         channel=JoinChannel(query.ch)
         query.ch=channel

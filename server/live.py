@@ -5,6 +5,7 @@ import select
 import sqlite3
 import time
 
+from query_pace import paced
 from activity import Activity, RecentActivity, seed_connections
 import roster
 import group_badges
@@ -31,6 +32,7 @@ class Feed:
         self.active=set()
         self.on_notify=None
         self.dirty=False
+        self.channels_dirty=False
         self.closed=select.poll()
         self.closed.register(1,select.POLLHUP|select.POLLERR|select.POLLRDHUP)
         self.tail=b''
@@ -49,13 +51,14 @@ class Feed:
             if line.startswith(b'notify'):
                 if self.on_notify:
                     self.on_notify(line)
+                self.channels_dirty |= line.startswith(b'notifychannel')
                 self.dirty |= changed(line,self.active)
             elif line:
                 yield line
 
     def run(self,cmd):
         self.ch.settimeout(4)
-        self.ch.sendall(cmd.encode()+b'\n')
+        paced(self.ch.sendall,cmd.encode()+b'\n')
         deadline=time.monotonic()+4
         result=[]
         done=False
@@ -109,7 +112,8 @@ def serve(feed, recent=None):
         feed.active={r['clid'].encode() for r in clients}
         # Refresh channel metadata and counters independently of presence.
         complete=now>=full
-        if complete or event:
+        if complete or getattr(feed,'channels_dirty',False):
+            feed.channels_dirty=False
             channels=feed.run('channellist -icon -flags')
             try:
                 descs=roster.descriptions()
@@ -120,10 +124,12 @@ def serve(feed, recent=None):
             groups=group_badges.catalog(feed.run('servergrouplist'),feed.run('channelgrouplist'),channels)
             full=now+15
         current={}
+        selected=detail_index%len(clients) if clients else None
         for index,r in enumerate(clients):
             key=(r['clid'],r['client_database_id'])
             extra=extras.get(key,{})
-            if complete or key not in extras or index==detail_index%len(clients):
+            # One detail request per rotation, even on a full refresh or mass join.
+            if index==selected:
                 detail=feed.run('clientinfo clid=%d'%int(r['clid']))
                 if not detail or detail[0].get('client_database_id')!=key[1]:
                     feed.dirty=True
@@ -131,11 +137,11 @@ def serve(feed, recent=None):
                 extra={k:v for k,v in detail[0].items() if k.startswith('connection_') or k=='client_outputonly_muted'}
             current[key]=extra
             r.update(extra)
-            if not complete and 'client_lastconnected' in r:
+            if 'client_lastconnected' in r and (not complete or index!=selected):
                 r.pop('connection_connected_time',None)
         detail_index+=1
         extras=current
-        tick=min(full,now+1) if clients else full
+        tick=min(full,now+1.25) if clients else full
         if feed.dirty:
             continue
         state=signature(clients)
@@ -143,6 +149,7 @@ def serve(feed, recent=None):
             continue
         known={c['cid'] for c in channels}
         if any(r['cid'] not in known for r in clients):
+            feed.channels_dirty=True
             feed.dirty=True
             continue
         for client in clients:
@@ -177,7 +184,7 @@ if __name__=='__main__':
         except (OSError,sqlite3.Error):
             return []
     recent=RecentActivity(STATE.with_name('activity.json'),seed)
-    roles.connect()
+    paced(roles.connect)
     try:
         serve(Feed(roles.ch),recent)
     except BrokenPipeError:

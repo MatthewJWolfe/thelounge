@@ -116,7 +116,8 @@ class Tracker:
 if __name__=='__main__':
     import roles
     from live import Feed
-    roles.connect()
+    from query_pace import paced
+    paced(roles.connect)
     try:
         Tracker().listen(Feed(roles.ch))
     finally:

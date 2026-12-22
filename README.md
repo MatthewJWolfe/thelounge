@@ -57,7 +57,7 @@ Keep exports outside the repository and web root. Run server/import_history.py f
 
 ### Automatic history matching
 
-The history and role services each subscribe to TeamSpeak server events on their own local SSH session. They check connected users once after subscribing and again on voice joins, including guests. ServerQuery joins and disconnects do not trigger checks. A whoami command keeps each idle session open every four minutes. If the connection fails, systemd restarts the affected listener and the initial check covers users still online. The viewer uses a separate query connection while active.
+The history and role services each subscribe to TeamSpeak server events on their own local SSH session. They check connected users once after subscribing and again on voice joins, including guests. ServerQuery joins and disconnects do not trigger checks. A whoami command keeps each idle session open every four minutes. If the connection fails, systemd restarts the affected listener and the initial check covers users still online. The viewer maintains one query connection independently of browser traffic.
 
 The role service override loads the existing host-private match.scan(seen) policy. The independent lounge-history.service uses clientlist -uid and clientinfo to check identities. It verifies that the live identity and database ID agree with the public key before linking an archived identity. Clients must use their original identity and be connected during a check. Nicknames never determine matches.
 
@@ -67,7 +67,9 @@ The service stores current-to-legacy identity links privately in /var/lib/lounge
 
 Visible tabs receive server-sent events at /api/channels?events=1. The browser closes the stream when hidden and reconnects on return. If streaming fails, it requests a snapshot and retries. Caddy must forward the stream without buffering. The loopback API allows up to 128 simultaneous streams and keeps one shared reader connected independently of browser traffic. The client history is available separately and is excluded from the stream.
 
-Join, departure and move notifications trigger an immediate roster update. This server does not offer an audio event subscription. While users are online and the viewer is active, one shared clientlist query checks mute, output mute and away flags about once per second. A rotating clientinfo request checks additional output-only status. A full refresh every 15 seconds reconciles metadata, connection statistics and missed events. Run curl -N 'https://thelounge.to/api/channels?events=1' to inspect the live feed.
+Join, departure and move notifications trigger an immediate roster update. This server does not offer an audio event subscription. While users are online, one shared clientlist query checks mute, output mute and away flags about every 1.25 seconds when idle. Each sweep requests details for just one client in rotation. A full refresh every 15 seconds reconciles metadata, connection statistics and missed events.
+
+The four local listeners share a ServerQuery command budget. All use the same read-only query_pace.py inode as an advisory lock. Leave at least 420 ms between commands and serialize initial connections, including the adapter’s server selection. Deploy that module before restarting the listeners. The viewer backs off to one reconnect attempt per minute during repeated failures. Browser requests only read the shared cache. Run curl -N 'https://thelounge.to/api/channels?events=1' to inspect the live feed.
 
 ## Viewer icons
 
