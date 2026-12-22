@@ -69,3 +69,53 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(snapshots[2][1]['users'],['Tester'])
         self.assertEqual([b['name'] for b in snapshots[1][0]['details'][0]['badges']],['Channel Admin','Member'])
         self.assertEqual([b['name'] for b in snapshots[2][1]['details'][0]['badges']],['Member'])
+
+    def test_live_sessions_without_profiles(self):
+        snapshots=[]
+        class Fake:
+            step=-1
+            def wait(self,deadline):
+                self.step+=1
+                if self.step==6:raise EOFError()
+                self.dirty=False
+                if self.step==5:
+                    self.on_notify(b'notifyclientleftview clid=32')
+                    self.dirty=True
+            def run(self,cmd):
+                if cmd.startswith('servernotify') or cmd.endswith('grouplist'):return []
+                if cmd=='serverinfo':return [{}]
+                if cmd.startswith('channellist'):
+                    return [dict(cid='1',channel_name='Lobby'),dict(cid='2',channel_name='Den')]
+                if cmd.startswith('clientinfo'):
+                    return [dict(client_database_id='74001',connection_ping='12' if cmd.endswith('31') else '95',
+                                 connection_client_ip='192.0.2.1')]
+                first=dict(client_type='0',clid='31',client_database_id='74001',cid='1',
+                           client_nickname='Same',client_lastconnected='100',client_unique_identifier='private')
+                second=dict(first,clid='32',client_nickname='Renamed' if self.step else 'Same',
+                            cid='2' if self.step else '1',client_lastconnected='101' if self.step>=2 else '100')
+                return [first] if self.step==3 else [first,second]
+        def capture(line,**kw):
+            data,_,profiles,events=split_snapshot(line)
+            self.assertFalse(profiles)
+            for private in (b'clid',b'client_database_id',b'"74001"',b'private',b'192.0.2.1',b'client_lastconnected'):
+                self.assertNotIn(private,data)
+            rooms=json.loads(data)
+            for room in rooms:
+                for detail in room['details']:
+                    self.assertNotIn('profile',detail)
+                    self.assertNotIn(detail['session'],str(events))
+            snapshots.append(rooms)
+        with patch('roster.descriptions',return_value={}),patch('live.history',return_value=[]), \
+             patch('live.profiles',side_effect=OSError),patch('builtins.print',side_effect=capture):
+            with self.assertRaises(EOFError):serve(Fake())
+        a,b=snapshots[0][0]['details']
+        self.assertRegex(b['session'],r'^[0-9a-f]{32}$')
+        self.assertNotEqual(a['session'],b['session'])
+        self.assertTrue(all(s[0]['details'][0]['session']==a['session'] for s in snapshots))
+        moved=snapshots[1][1]['details'][0]
+        self.assertEqual(moved['session'],b['session'])
+        self.assertEqual(moved['ping'],95)
+        # Reused handle, observed absence, then a leave/rejoin between sweeps.
+        self.assertEqual(len(snapshots),6)
+        self.assertIsNone(snapshots[2][1]['details'][0]['ping'])
+        self.assertEqual(len({s[1]['details'][0]['session'] for s in snapshots if s[1]['users']}),4)

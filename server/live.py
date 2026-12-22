@@ -87,7 +87,7 @@ class Feed:
 
 
 def signature(rows):
-    return sorted((r['clid'],r['client_database_id'],r['cid'],r['client_nickname'],roster.status(r),
+    return sorted((r['clid'],r['client_database_id'],r.get('session'),r['cid'],r['client_nickname'],roster.status(r),
                    r.get('client_channel_group_id',''),r.get('client_servergroups','')) for r in rows)
 
 
@@ -96,7 +96,11 @@ def serve(feed, recent=None):
     feed.run('servernotifyregister event=channel id=0')
     activity=Activity()
     timelines=Timelines()
-    feed.on_notify=activity.notify
+    sessions=roster.Sessions()
+    def notify(line):
+        activity.notify(line)
+        sessions.notify(line)
+    feed.on_notify=notify
     descs={}
     last=None
     full=0
@@ -111,6 +115,7 @@ def serve(feed, recent=None):
         event=feed.dirty
         feed.dirty=False
         clients=[r for r in feed.run('clientlist -voice -times -away -groups') if r.get('client_type')=='0']
+        sessions.assign(clients)
         feed.active={r['clid'].encode() for r in clients}
         # Refresh channel metadata and counters independently of presence.
         complete=now>=full
@@ -128,12 +133,12 @@ def serve(feed, recent=None):
         current={}
         selected=detail_index%len(clients) if clients else None
         for index,r in enumerate(clients):
-            key=(r['clid'],r['client_database_id'])
+            key=r['session']
             extra=extras.get(key,{})
             # One detail request per rotation, even on a full refresh or mass join.
             if index==selected:
                 detail=feed.run('clientinfo clid=%d'%int(r['clid']))
-                if not detail or detail[0].get('client_database_id')!=key[1]:
+                if not detail or detail[0].get('client_database_id')!=r['client_database_id']:
                     feed.dirty=True
                     continue
                 extra={k:v for k,v in detail[0].items() if k.startswith('connection_') or k=='client_outputonly_muted'}
@@ -161,6 +166,8 @@ def serve(feed, recent=None):
         except (OSError,sqlite3.Error,KeyError,ValueError,TypeError):
             profiles_by_ref={}
             list_refs.clear()
+            for client in clients:
+                client.pop('profile',None)
         rooms=roster.public(channels,clients,descs,stats['ping'])
         events=activity.update(clients,channels,rooms)
         if recent is not None:

@@ -2,6 +2,7 @@
 import json, base64
 from pathlib import Path
 import re
+import secrets
 from collections import defaultdict
 
 def decode(value):
@@ -65,12 +66,39 @@ def number(value):
     except (TypeError,ValueError):
         return None
 
+class Sessions:
+    """Reader-local references. Only the random value leaves the reader."""
+    def __init__(self):
+        self.active={}
+
+    def notify(self,line):
+        # A handle can be reused between sweeps, even in the same second.
+        if line.startswith(b'notifyclientleftview '):
+            for sid in re.findall(rb'(?:^|[ |])clid=(\d+)',line):
+                self.active.pop(sid.decode(),None)
+
+    def assign(self,clients):
+        current={}
+        for row in clients:
+            if row['client_type']!='0':
+                continue
+            sid=row['clid']
+            key=(row['client_database_id'],row.get('client_lastconnected'))
+            previous,ref=self.active.get(sid,(None,None))
+            if previous!=key:
+                ref=secrets.token_hex(16)
+            current[sid]=(key,ref)
+            row['session']=ref
+        self.active=current
+
 def metrics(r,average):
     connected=number(r.get('connection_connected_time'))
     if connected is None and number(r.get('client_lastconnected')):
         connected=max(0,time.time()-int(r['client_lastconnected']))*1000
     result=dict(state=status(r),connected=connected,idle=number(r.get('client_idle_time')),
                 ping=number(r.get('connection_ping')),average=number(average))
+    if r.get('session'):
+        result['session']=r['session']
     if r.get('profile'):
         result['profile']=r['profile']
     if r.get('badges'):
@@ -147,6 +175,7 @@ if __name__=='__main__':
         channels=roles.run('channellist -icon -flags')
         server=server_stats(roles.run('serverinfo')[0])
         clients=roles.run('clientlist -voice -times -away')
+        Sessions().assign(clients)
         try:
             details(roles,clients)
         except (OSError,ValueError,EOFError):

@@ -86,22 +86,36 @@ function bytes(value){
  while(value>=1024&&k<units.length-1){value/=1024;k++}
  return value.toFixed(k?2:0)+' '+units[k]
 }
+// Older readers only issue a live profile reference when tracking is available.
+function sessionRef(detail){
+ const ref=detail?.session??detail?.profile
+ return typeof ref==='string'&&ref.trim()?ref:null
+}
+function liveClient(session){
+ if(!data)return {notice:'Live information unavailable.'}
+ const unavailable={notice:'Connection details unavailable.'}
+ if(!session)return unavailable
+ let match
+ for(const room of data){
+  for(const [i,m] of (room.details||[]).entries()){
+   if(sessionRef(m)!==session)continue
+   if(match||typeof room.users[i]!=='string')return unavailable
+   match={name:room.users[i],m}
+  }
+ }
+ return match||{notice:'This user has disconnected.'}
+}
 function updateUser(){
  if(!openUser)return
- const room=data?.find(r=>openUser.profile?r.details.some(d=>d.profile===openUser.profile):r.users.includes(openUser.name))
- const i=room&&(openUser.profile?room.details.findIndex(d=>d.profile===openUser.profile):room.users.indexOf(openUser.name))
- const m=room?.details?.[i]
- if(m){
-  openUser.name=room.users[i]
-  openUser.profile=m.profile
-  $('infoTitle').textContent='Connection Info – '+openUser.name
- }
- $('showProfile').disabled=!m
+ const {name,m,notice}=liveClient(openUser.session)
+ $('showProfile').disabled=!m?.profile
  openUser.m=m
  $('stats').hidden=!m
- $('notice').textContent=!data?'Live information unavailable.':!room?'This user has disconnected.':!m?'Waiting for connection details…':''
+ $('notice').textContent=notice||''
  if(!m)return
- $('nickname').textContent=openUser.name
+ openUser.name=name
+ $('infoTitle').textContent='Connection Info – '+name
+ $('nickname').textContent=name
  $('presence').replaceChildren(ico('person '+m.state),document.createTextNode(labels[m.state]))
  $('pingLabel').textContent=m.ping==null?'Server average ping':'Ping'
  $('ping').textContent=(m.ping??m.average)==null?'Unavailable':Number((m.ping??m.average).toFixed(1))+' ms'
@@ -118,7 +132,7 @@ function updateUser(){
 function showInfo(row){
  if(row.person){
   $('infoTitle').textContent='Connection Info – '+row.name
-  openUser={name:row.name,profile:row.profile}
+  openUser={name:row.name,session:row.session}
   updateUser()
   showWindow($('info'))
  }else{
@@ -252,13 +266,13 @@ async function refreshProfile(){
  if(v.entry){
   if(!v.ref)return
  }else{
-  const room=data?.find(r=>r.details.some(d=>d.profile===v.ref))
+  const room=data?.find(r=>r.details?.some(d=>d?.profile===v.ref))
   if(!v.ref||!room){
    v.request?.abort()
    $('profileNotice').textContent=!data?'Waiting for the live viewer…':!v.ref?'Channel tracking is unavailable.':'This connection has ended.'
    return
   }
-  const index=room.details.findIndex(d=>d.profile===v.ref)
+  const index=room.details.findIndex(d=>d?.profile===v.ref)
   $('profileTitle').textContent='Client Stats – '+room.users[index]
  }
  if(v.request||document.hidden)return
@@ -273,7 +287,7 @@ async function refreshProfile(){
   paintProfile(p)
  }catch{
   if(v===profileView&&v.entry)$('profileNotice').textContent='Channel stats unavailable. Reopen this client from the refreshed list.'
-  else if(v===profileView&&data?.some(r=>r.details.some(d=>d.profile===v.ref)))
+  else if(v===profileView&&data?.some(r=>r.details?.some(d=>d?.profile===v.ref)))
    $('profileNotice').textContent='Client stats unavailable. Retrying on the next update.'
  }finally{
   clearTimeout(timer)
@@ -340,5 +354,5 @@ function openProfile(name,ref,entry=null){
  refreshProfile()
 }
 document.getElementById('showProfile').onclick=()=>{
- if(openUser?.m)openProfile(openUser.name,openUser.m.profile)
+ if(openUser?.m?.profile)openProfile(openUser.name,openUser.m.profile)
 }

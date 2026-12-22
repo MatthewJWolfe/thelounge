@@ -65,7 +65,7 @@ def profiles(clients,channels,refs,path=channel_time.STATE,db_uri=roster.DB,*,li
             output[ref]=public_profile(state,person,rooms,admins[person],names,stale)
     for r in clients:
         person=r['client_database_id']
-        key=(r['clid'],person,r.get('client_lastconnected'))
+        key=r.get('session') or (r['clid'],person,r.get('client_lastconnected'))
         ref=refs.get(key) or secrets.token_hex(12)
         active[key]=ref
         r['profile']=ref

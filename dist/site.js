@@ -67,7 +67,7 @@ function groupIcons(button,groups){
 }
 function render(){
  const list=$('rooms'),query=$('search').value.trim().toLowerCase()
- const focused=list.contains(document.activeElement)?document.activeElement.dataset.key:null
+ const focused=list.contains(document.activeElement)?document.activeElement.focusKey:null
  list.replaceChildren()
  if(!data){list.textContent='Waiting for the server…';return}
  const rows=data.map((room,index)=>({...room,index,children:[]}))
@@ -93,15 +93,16 @@ function render(){
   for(const row of entries){
    if(!row.person&&!visible(row))continue
    const li=tag('li',''),bar=tag('div',''),btn=tag('button','')
-   const key=row.index+'-'+row.name
+   const key=row.person?(row.session&&'user-'+row.session):row.index+'-'+row.name
    const nested=row.children.filter(visible)
    for(const [i,name] of row.users.entries()){
     if(query&&!row.name.toLowerCase().includes(query)&&!name.toLowerCase().includes(query))continue
-    nested.push({name,index:key+'-'+i,person:true,profile:row.details?.[i]?.profile,state:row.details?.[i]?.state,badges:row.details?.[i]?.badges,users:[],children:[]})
+    const detail=row.details?.[i]
+    nested.push({name,person:true,session:sessionRef(detail),state:detail?.state,badges:detail?.badges,users:[],children:[]})
    }
    bar.className='branch'
    btn.className='node'+(row.heading?' rule':'')+(selected===row.name&&!row.heading&&!row.person?' selected':'')
-   btn.dataset.key=key
+   btn.focusKey=key
    btn.title=row.name||'Channel separator'
    if(row.person){
     const icon=ico('person '+(row.state||''))
@@ -129,7 +130,7 @@ function render(){
    if(nested.length){
     const twist=tag('button','')
     twist.className='toggle'
-    twist.dataset.key='t'+key
+    twist.focusKey='t'+key
     bar.prepend(twist)
     const subtree=branch(li,nested)
     function toggle(closed){
@@ -151,7 +152,7 @@ function render(){
   return ul
  }
  if(!branch(list,roots).childElementCount)list.append(tag('p',query?'No matches.':'No users connected.'))
- if(focused)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.key===focused)?.focus({preventScroll:true})
+ if(focused)Array.from(list.querySelectorAll('button')).find(b=>b.focusKey===focused)?.focus({preventScroll:true})
 }
 function closeMenus(){
  for(const menu of pane.querySelectorAll('details'))menu.open=false
@@ -200,7 +201,7 @@ function display(nextData){
   $('count').textContent=total+' online'
   stamp=performance.now()
   updateUser();updateServer();refreshProfile();window.drawActivity?.()
-  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges,d.profile])]))
+  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d?.state,d?.badges,sessionRef(d)])]))
   if(snapshot!==next){snapshot=next;render()}
 }
 

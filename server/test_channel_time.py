@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import channel_time as ct
+from roster import Sessions
 from profiles import profiles,public_profile
 
 
@@ -71,7 +72,9 @@ class ChannelTimeTest(unittest.TestCase):
             people=[dict(clid=str(i),client_type='0',client_database_id=str(i+6),cid='21') for i in [1,2]]
             rooms=[dict(cid='20',channel_name=r'My\sRoom'),dict(cid='21',channel_name='Other')]
             refs={}
+            sessions=Sessions()
             def read(t):
+                sessions.assign(people)
                 with patch('profiles.time.time',return_value=t):
                     result=profiles(people,rooms,refs,p,db)
                 return result[people[0]['profile']]
@@ -83,6 +86,11 @@ class ChannelTimeTest(unittest.TestCase):
             self.assertNotIn('client_database_id',str(info))
             self.assertTrue(read(200)['stale'])
             self.assertEqual(people[0]['profile'],old)
+            self.assertNotEqual(people[0]['session'],old)
+            sessions.notify(b'notifyclientleftview clid=1')
+            read(22)
+            self.assertNotEqual(people[0]['profile'],old)
+            old=people[0]['profile']
             profiles([],rooms,refs,p,db)
             read(25)
             self.assertNotEqual(old,people[0]['profile'])
