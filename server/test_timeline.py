@@ -31,6 +31,13 @@ class TimelineTest(unittest.TestCase):
         record(items, '7', start+180, 'disconnected')
         self.assertEqual(data, series(items['7'], {}, [], start+180, 10))
 
+    def test_subseconds_carry_between_days_but_not_between_servers(self):
+        prior = dict(days={'2026-01-02': [1, 10.75], '2026-01-01': [1, 4.75]}, timed=2)
+        current = dict(days={'2026-01-02': [1, 5.75]}, timed=1)
+        result = series(current, prior, [], 1800000000, 3)
+        self.assertEqual(result['days'], [['2026-01-01', 1, 4], ['2026-01-02', 2, 16]])
+        self.assertEqual(current['days']['2026-01-02'][1], 5.75)
+
     def test_undated_totals_are_never_apportioned(self):
         self.assertEqual(series({}, {}, [], 1700000000, 2000)['days'], [])
         records={'5':dict(client_unique_identifier='private',client_created=1,client_totalconnections=300)}

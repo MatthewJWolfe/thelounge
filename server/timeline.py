@@ -64,15 +64,9 @@ def build_legacy(records, events):
 
 
 def series(current, prior, sessions, now, total):
-    days = {}
-    timed = 0
-    for item in (current, prior):
-        timed += item.get('timed', 0)
-        for date, (joins, seconds) in item.get('days', {}).items():
-            bucket = days.setdefault(date, [0, 0])
-            bucket[0] += joins
-            bucket[1] += seconds
     # Open sessions are projected into a copy, never into completed totals.
+    active = {d: list(values) for d, values in current.get('days', {}).items()}
+    timed = current.get('timed', 0) + prior.get('timed', 0)
     starts = list(current.get('starts', []))
     for elapsed in sessions:
         start = now - elapsed
@@ -81,10 +75,20 @@ def series(current, prior, sessions, now, total):
             starts.remove(logged)
             start = logged
         else:
-            days.setdefault(day(start).isoformat(), [0, 0])[0] += 1
-        add_time(days, start, now)
+            active.setdefault(day(start).isoformat(), [0, 0])[0] += 1
+        add_time(active, start, now)
         timed += 1
-    return dict(days=[[d, count, int(seconds)] for d, (count, seconds) in sorted(days.items())],
+    # The Client List truncates each server's accumulated seconds once.
+    # Carry sub-second remainders forward instead of losing them every day.
+    days = {}
+    for source in (active, prior.get('days', {})):
+        elapsed = 0
+        for d, (joins, seconds) in sorted(source.items()):
+            bucket = days.setdefault(d, [0, 0])
+            bucket[0] += joins
+            bucket[1] += int(elapsed + seconds) - int(elapsed)
+            elapsed += seconds
+    return dict(days=[[d, *values] for d, values in sorted(days.items())],
                 timed=timed, total=total, today=day(now).isoformat())
 
 
