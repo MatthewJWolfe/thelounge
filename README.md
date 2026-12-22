@@ -130,3 +130,29 @@ Each listener uses the channel name followed by ` bot` and follows channel renam
 The bot uses the existing local adapter and shared query pacing. A primary session follows server chat and the default channel. Join and move events trigger a listener in each additional occupied room. A newly occupied channel can take a few seconds to attach. Empty rooms are released after a short grace period. A 90-second membership check recovers missed events. The service accepts one command per client every two seconds and up to eight per six seconds across all chats. It discards ordinary messages and writes no chat contents to its own logs.
 
 For this x86-64 deployment, install the Python files and compile the helper in the same server directory with `gcc -O2 -Wall -Wextra -Werror -mrdseed -shared -fPIC -nostdlib -Wl,-z,relro,-z,now -s -o roll_seed.so roll_seed.c`. Use a compatible build machine if the production machine has no compiler. The local-only ServerQuery connection limit is 32 to accommodate the listeners and existing services. No extra network ports are needed. Run the private two-session check from /root/ts6-roles with `PYTHONPATH=/root/ts6-roles python3 -B /opt/lounge-web/server/lounge_bot.py --self-test`. Install server/lounge-bot.service under /etc/systemd/system, reload systemd and enable it with `systemctl enable --now lounge-bot.service`. Stop just the bot with `systemctl disable --now lounge-bot.service`.
+
+### Chat command guide
+
+Use `!help` for the list or `!help teams` for an example. Commands work in server chat, occupied channel chat and private chat with a bot. Your original message is visible to everyone in the chat where you type it. **DM a bot for private input**, especially for messages and reminders. A private reply may come from the default channel bot.
+
+| Example | Result |
+| --- | --- |
+| `!pick`, `!captains` | Choose one player or two distinct captains. |
+| `!teams 2` | Shuffle and divide into teams whose sizes differ by at most one. Defaults to two. |
+| `!ready` | Start or answer a 60-second check in a shared chat. Each person counts once. |
+| `!countdown 10` | Announce a countdown, the last three seconds and GO. Accepts 1–60 seconds and defaults to 5. |
+| `!rolloff` | Roll 0–100 for each player and rank the results. |
+| `!stats`, `!stats Ada` | Private connection count, known duration, coverage, first connection and online status. |
+| `!seen Ada` | Private online status or latest known disconnect or login in Toronto time. |
+| `!duo Ada` | Private total shared voice time with Ada across all channels since tracking started. |
+| `!ping`, `!uptime`, `!server` | Server average latency, TeamSpeak uptime or a summary including voice occupancy. |
+| `!afk`, `!back` | Announce availability and opt out of or into games for this session. These leave your channel and native Away status unchanged. |
+| `!timer 5m pizza` | Chat alarm with an optional label. A late alarm or one for a room you left goes to you privately. |
+| `!remind 2h take a break` | Personal reminder by direct message, including when you return after it was due. |
+| `!tell Ada hello`, `!tell "Ada Lovelace" hello` | Private delivery to an online client or on their next connection. Use quotes around multiword names. |
+
+Games draw from the caller's voice channel even in server chat. Each identity counts once. Bots, players marked Away and players in the AFK channel are excluded. Game commands never move users or modify permissions. A countdown can skip late ticks when TeamSpeak is busy. Short-lived game and AFK state clears on bot restart.
+
+Stats reuse the viewer's read-only checkpoints and verified history links. The bot accepts exact case-insensitive nicknames and refuses ambiguous matches. A tell requires an identity that has joined the current server. Delivery follows its unique ID through renames. The sender's displayed nickname is a label and can change.
+
+Timer and reminder durations accept seconds by default or suffixes s, m, h and d up to 30 days. Use `!timer cancel`, `!remind cancel` or `!tell cancel` to cancel all your pending items of that kind. Each person can have five of each pending. Messages and labels are limited to 180 characters. The service stores pending text and identity keys in a root-only local file at /var/lib/lounge-bot/pending.json. Keep it private. Entries survive restarts and are removed on successful submission to TeamSpeak or seven days after becoming due. Delivery is best effort and does not confirm that a user read the message.

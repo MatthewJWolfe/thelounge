@@ -1,5 +1,6 @@
-"""TeamSpeak chat commands. Only fixed replies and numeric destinations reach the wire."""
+"""TeamSpeak chat commands. Validate and queue notifications before issuing any queries."""
 from collections import deque
+from dataclasses import dataclass
 import ctypes
 from pathlib import Path
 import re
@@ -61,8 +62,38 @@ def display_name(raw):
     return ''.join(c for c in name if c.isprintable() and c not in '[]').strip()[:48] or 'Player'
 
 
+def clean(text):
+    return ' '.join(''.join(c if c.isprintable() else ' ' for c in text if c not in '[]').split())
+
+
+def outgoing(mode, target, message):
+    # Stay below the text limit even with multi-byte nicknames.
+    text = clean(message)
+    if len(text.encode()) > 960:
+        text = text.encode()[:950].decode('utf8', 'ignore') + '…'
+    return mode, target, f'sendtextmessage targetmode={int(mode)} target={int(target)} msg={escape(text)}'
+
+
+@dataclass(frozen=True)
+class Request:
+    mode: int
+    target: int
+    sender: int
+    uid: str
+    name: str
+    command: str
+    args: str
+
+    def reply(self, message):
+        return outgoing(self.mode, self.target, message)
+
+    def private(self, message):
+        return outgoing(1, self.sender, message)
+
+
 class Commands:
-    def __init__(self, draw, clock=time.monotonic):
+    def __init__(self, draw, clock=time.monotonic, handler=None):
+        self.handler = handler
         self.draw, self.clock = draw, clock
         self.recent = deque()
         self.queue = deque()
@@ -85,8 +116,12 @@ class Commands:
                 target = int(sender)
             else:
                 continue
-            maximum = parse(unescape(fields.get('msg', '')))
-            if maximum is None:
+            message = unescape(fields.get('msg', '')).strip()
+            parts = message.split(None, 1)
+            if not parts or not parts[0].startswith('!'):
+                continue
+            command = parts[0][1:].lower()
+            if command != 'roll' and (not self.handler or command not in self.handler.commands):
                 continue
             now = self.clock()
             while self.recent and now-self.recent[0][0] >= 6:
@@ -97,20 +132,25 @@ class Commands:
                 continue
             self.recent.append((now, sender))
             name = display_name(fields.get('invokername', ''))
-            self.queue.append((now, int(mode), target, name, maximum))
+            request = Request(int(mode), target, int(sender), unescape(fields.get('invokeruid', '')),
+                              name, command, parts[1] if len(parts) == 2 else '')
+            self.queue.append((now, request))
 
     def next_reply(self):
         while self.queue:
-            when, mode, target, name, maximum = self.queue.popleft()
+            when, request = self.queue.popleft()
             if self.clock()-when > 12:
                 continue
+            if request.command != 'roll':
+                return self.handler.handle(request)
+            maximum = parse('!roll ' + request.args)
             if maximum < 0:
                 message = USAGE
             else:
                 try:
                     n = roll(maximum, self.draw)
-                    message = f'{name} rolled {n} (0-{maximum})'
+                    message = f'{request.name} rolled {n} (0-{maximum})'
                 except OSError:
                     message = 'Roll unavailable. Please try again.'
-            return mode, target, f'sendtextmessage targetmode={mode} target={target} msg={escape(message)}'
+            return request.reply(message)
         return None

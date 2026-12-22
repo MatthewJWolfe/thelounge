@@ -4,6 +4,7 @@ import socket
 import sys
 import time
 
+from bot_commands import Lounge
 from channel_time import apply_event, snapshot
 from live import Feed
 from query_pace import paced
@@ -74,11 +75,13 @@ class Session:
         else:
             self.rename(bot.names.get(self.room, f'Channel {self.room}'))
         self.run(f'servernotifyregister event=textchannel id={self.room}')
+        self.run('servernotifyregister event=textprivate')
 
 
 class Bot:
     def __init__(self, draw):
-        self.commands = Commands(draw)
+        self.lounge = Lounge(self, draw)
+        self.commands = Commands(draw, handler=self.lounge)
         self.rooms = {}
         self.active = {}
         self.refresh = 0
@@ -87,6 +90,10 @@ class Bot:
         self.primary = None
         self.names = {}
         self.names_dirty = False
+
+    def online(self):
+        rows = self.primary.run('clientlist -uid -times -away')
+        return [c for c in rows if c.get('client_type') == '0']
 
     def refresh_names(self):
         # Run outside notification callbacks to avoid interleaved Query replies.
@@ -99,9 +106,9 @@ class Bot:
 
     def notify(self, session, line, primary):
         if line.startswith(b'notifytextmessage '):
-            self.commands.notify(line, session.room, server=primary, own_id=session.id)
+            self.commands.notify(line, session.room, server=primary, private=True, own_id=session.id)
         elif primary:
-            if line.startswith((b'notifychannelcreated ', b'notifychanneledited ')):
+            if line.startswith((b'notifychannelcreated ', b'notifychanneledited ', b'notifychanneldeleted ')):
                 self.names_dirty = True
                 return
             if line.startswith(b'notifyclientmoved '):
@@ -118,8 +125,20 @@ class Bot:
                         self.remove(listener.room)
             try:
                 self.active = apply_event(self.active, line)
+                if line.startswith(b'notifycliententerview '):
+                    self.lounge.jobs.retry = 0
+                if line.startswith(b'notifyclientleftview '):
+                    self.prune()
             except (KeyError, ValueError, TypeError):
                 self.refresh = 0
+
+    def prune(self):
+        for sid in list(self.lounge.away):
+            if str(sid) not in self.active:
+                del self.lounge.away[sid]
+        for key in list(self.lounge.countdowns):
+            if key[0] == 1 and str(key[1]) not in self.active:
+                del self.lounge.countdowns[key]
 
     def remove(self, room):
         self.rooms.pop(room).close()
@@ -155,16 +174,20 @@ class Bot:
 
     def dispatch(self):
         reply = self.commands.next_reply()
-        if not reply:
-            return
+        if reply:
+            self.send(reply)
+
+    def send(self, reply):
         mode, target, command = reply
-        session = self.primary if mode == 3 else self.rooms.get(target)
+        session = self.primary if mode in (1, 3) else self.rooms.get(target)
         if session:
             try:
                 session.run(command)
+                return True
             except RuntimeError:
                 # No retries for a message. The previous attempt may have arrived.
                 print('Chat response refused', flush=True)
+        return False
 
     def serve(self):
         self.primary = Session()
@@ -176,12 +199,14 @@ class Bot:
                 now = time.monotonic()
                 if now >= self.refresh:
                     self.active = snapshot(self.primary.run('clientlist'))
+                    self.prune()
                     self.refresh = now + 90
                 if self.names_dirty:
                     self.refresh_names()
                 self.reconcile(now)
                 channels = {s.feed.ch:s for s in self.rooms.values()}
-                ready, _, _ = select.select(list(channels), [], [], 0 if self.commands.queue else 1)
+                timeout = .1 if self.lounge.countdowns else 1
+                ready, _, _ = select.select(list(channels), [], [], 0 if self.commands.queue else timeout)
                 for ch in ready:
                     session = channels[ch]
                     if self.rooms.get(session.room) is not session:
@@ -195,8 +220,9 @@ class Bot:
                             raise
                         self.remove(session.room)
                         self.retry[session.room] = now + 30
+                self.lounge.tick()
                 self.dispatch()
-                for session in self.rooms.values():
+                for session in list(self.rooms.values()):
                     if now-session.last >= 180:
                         who = session.run('whoami')[0]
                         if int(who['client_channel_id']) != session.room:
@@ -208,8 +234,7 @@ class Bot:
 
 
 def self_test(draw):
-    # Isolated private round trip between two owned Query sessions. Production
-    # subscribes only to server and channel messages.
+    # Isolated private round trip between two owned Query sessions.
     import re
     bot = Session()
     try:

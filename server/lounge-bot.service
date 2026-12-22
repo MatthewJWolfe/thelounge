@@ -8,6 +8,8 @@ Environment=PYTHONPATH=/root/ts6-roles
 ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/lounge_bot.py
 Restart=on-failure
 RestartSec=45
+StateDirectory=lounge-bot
+StateDirectoryMode=0700
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
