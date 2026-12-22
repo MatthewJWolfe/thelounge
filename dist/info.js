@@ -170,9 +170,17 @@ function profileClock(seconds){
 function profileTable(){
  const v=profileView
  if(!v?.stats)return
- const peers=v.peers
- $('visitsTab').setAttribute('aria-pressed',String(!peers))
+ const history=v.tab==='history',peers=v.tab==='peers'
+ $('visitsTab').hidden=$('peersTab').hidden=!!v.stats.archiveOnly
+ $('channelSummary').hidden=history
+ $('profileGrid').hidden=history
+ $('profileTimeline').hidden=!history
+ $('visitsTab').setAttribute('aria-pressed',String(!history&&!peers))
  $('peersTab').setAttribute('aria-pressed',String(peers))
+ $('historyTab').setAttribute('aria-pressed',String(history))
+ if(history){drawTimeline(v);return}
+ v.chart.signature=null
+ $('profileSince').textContent=v.since
  const names={name:peers?'Nickname':'Channel',visits:'Visits',seconds:peers?'Shared time':'Time'}
  for(const btn of profileWindow.querySelectorAll('[data-order]')){
   const key=btn.dataset.order,sorted=key===v.order
@@ -205,7 +213,13 @@ function profileTable(){
 }
 function paintProfile(p){
  $('profileContent').hidden=false
- $('profileSince').textContent='Tracked since '+new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(p.since*1000)+' ET'
+ if(p.archiveOnly){
+  profileView.tab='history'
+  $('profileNotice').textContent=''
+  profileTable()
+  return
+ }
+ profileView.since='Tracked since '+new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(p.since*1000)+' ET'
  $('adminOf').textContent=p.admins.join(', ')||'None'
  $('adminOf').classList.toggle('hasAdmin',p.admins.length>0)
  $('visitTotal').textContent=p.rooms.reduce((n,r)=>n+r.visits,0).toLocaleString()
@@ -260,17 +274,18 @@ async function refreshProfile(){
   v.request=null
  }
 }
-function selectBreakdown(peers){
+function selectBreakdown(tab){
  const v=profileView
  if(!v)return
- v.peers=peers
+ v.tab=tab
  v.order='seconds'
  v.asc=false
  $('profileGrid').scrollTop=0
  profileTable()
 }
-document.getElementById('visitsTab').onclick=()=>selectBreakdown(false)
-document.getElementById('peersTab').onclick=()=>selectBreakdown(true)
+document.getElementById('visitsTab').onclick=()=>selectBreakdown('visits')
+document.getElementById('peersTab').onclick=()=>selectBreakdown('peers')
+document.getElementById('historyTab').onclick=()=>selectBreakdown('history')
 for(const btn of profileWindow.querySelectorAll('[data-order]')){
  btn.onclick=()=>{
   const v=profileView
@@ -287,6 +302,7 @@ function clearProfile(){
  $('profileHistory').hidden=true
  $('profileContent').hidden=true
  $('profileRows').replaceChildren()
+ $('historyPlot').replaceChildren()
  $('adminOf').textContent=''
  $('profileSince').textContent=''
 }
@@ -297,7 +313,7 @@ profileWindow.addEventListener('close',()=>{
 })
 function openProfile(name,ref,entry=null){
  clearProfile()
- profileView={ref,entry,order:'seconds',asc:false,peers:false}
+ profileView={ref,entry,order:'seconds',asc:false,tab:'visits',chart:{period:'day',metric:1,offset:0}}
  $('profileTitle').textContent='Client Stats – '+name
  $('profileNotice').textContent='Loading client stats…'
  if(entry){

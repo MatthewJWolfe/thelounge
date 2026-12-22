@@ -1,0 +1,132 @@
+// Calendar keys already represent Toronto days. UTC arithmetic keeps them independent
+// of the visitor's time zone and avoids adding 24 hours to a daylight-saving day.
+const historyBins={day:7,week:8,month:12,year:5}
+const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+function bucketDate(iso,period,step=0){
+ const d=new Date(iso+'T00:00:00Z')
+ if(period==='week')d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7+7*step)
+ if(period==='month')d.setUTCMonth(d.getUTCMonth()+step,1)
+ if(period==='year')d.setUTCFullYear(d.getUTCFullYear()+step,0,1)
+ if(period==='day')d.setUTCDate(d.getUTCDate()+step)
+ return d.toISOString().slice(0,10)
+}
+function historySeries(source,chart){
+ const {days,today}=source,{period,metric}=chart
+ const size=historyBins[period]
+ const start=days[0]?.[0]||today
+ const last=days.at(-1)?.[0]||today
+ const totals=new Map()
+ for(const row of days){
+  const key=bucketDate(row[0],period)
+  totals.set(key,(totals.get(key)||0)+row[metric])
+ }
+ const end=bucketDate(last,period,-chart.offset*size)
+ const bars=Array.from({length:size},(_,i)=>{
+  const key=bucketDate(end,period,i-size+1)
+  const through=bucketDate(bucketDate(key,period,1),'day',-1)
+  return {key,through:through>today?today:through,value:totals.get(key)||0,known:through>=start}
+ })
+ return {bars,earlier:bars[0].key>start,total:bars.reduce((sum,b)=>sum+b.value,0)}
+}
+function dateLabel(iso,period,axis=false){
+ const [year,month,day]=iso.split('-').map(Number)
+ if(period==='year')return String(year)
+ const m=monthNames[month-1]
+ if(period==='month')return axis?m:m+' '+year
+ if(axis)return period==='week'?month+'/'+day:String(day)
+ return m+' '+day+', '+year
+}
+function graphScale(max,metric){
+ const unit=metric===1?1:max>=7200?3600:max>=120?60:1
+ const suffix=metric===1?'':unit===3600?'h':unit===60?'m':'s'
+ const raw=Math.max(1,max/unit/4),power=10**Math.floor(Math.log10(raw))
+ const step=[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=raw&&Number.isInteger(n))
+ const ticks=Math.max(1,Math.ceil(max/(unit*step)))
+ return {ticks,top:ticks*step*unit,label:n=>(n*step).toLocaleString()+suffix}
+}
+function historyValue(n,metric){
+ if(metric===1)return n.toLocaleString()+(n===1?' connection':' connections')
+ const h=Math.floor(n/3600),m=Math.floor(n/60)%60,s=n%60
+ return [h?h.toLocaleString()+'h':'',m?m+'m':'',s||!n?s+'s':''].filter(Boolean).join(' ')
+}
+function drawTimeline(view){
+ const source=view.stats.timeline,c=view.chart
+ const {period,metric}=c
+ $('historyPeriod').value=period
+ $('historyJoins').setAttribute('aria-pressed',String(metric===1))
+ $('historyTime').setAttribute('aria-pressed',String(metric===2))
+ const plot=$('historyPlot')
+ const signature=JSON.stringify([source,period,metric,c.offset])
+ if(c.signature===signature)return
+ c.signature=signature
+ const focused=plot.contains(document.activeElement)
+ const {bars,earlier,total}=historySeries(source||{days:[],today:'2000-01-01'},c)
+ const available=!!source?.days.length&&(metric===1||source.timed>0)
+ $('historyPrev').disabled=!available||!earlier
+ $('historyNext').disabled=$('historyLatest').disabled=!c.offset||!available
+ const rangeType=period==='week'?'day':period
+ $('historyDates').textContent=available?dateLabel(bars[0].key,rangeType)+' – '+dateLabel(bars.at(-1).through,rangeType):'History'
+ $('historySum').textContent=available?'Total '+historyValue(total,metric):''
+ $('historyPoint').textContent=''
+ $('profileSince').textContent='Toronto time'+(period==='week'?' · Weeks start Monday':'')
+ const dated=source?.days.reduce((sum,d)=>sum+d[1],0)||0
+ $('profileHint').textContent=source?(metric===1?dated:source.timed).toLocaleString()+' of '+source.total.toLocaleString()+
+  (metric===1?' lifetime connections have dates.':' lifetime connections have recorded durations.'):''
+ plot.replaceChildren()
+ if(!available){
+  const msg=tag('span',!source?'History is temporarily unavailable.':metric===2?'No dated session durations are available.':'No dated connections are available for this client.')
+  msg.className='historyBlank'
+  plot.append(msg)
+  return
+ }
+ const scale=graphScale(Math.max(...bars.map(b=>b.value)),metric)
+ const grid=tag('div','')
+ grid.className='historyGrid'
+ for(let n=0;n<=scale.ticks;n++){
+  const line=tag('div','')
+  line.style.bottom=(n/scale.ticks*100)+'%'
+  line.append(tag('span',scale.label(n)))
+  grid.append(line)
+ }
+ plot.append(grid)
+ const buttons=[]
+ function highlight(i){
+  c.index=i
+  for(const [j,btn] of buttons.entries())btn.setAttribute('aria-pressed',String(i===j))
+  $('historyPoint').textContent=buttons[i].title
+ }
+ for(const [i,b] of bars.entries()){
+  const btn=tag('button',''),column=tag('span',''),tick=tag('span',dateLabel(b.key,period,true))
+  const label=period==='week'?'Week of '+dateLabel(b.key,period):dateLabel(b.key,period)
+  btn.title=label+' · '+(!b.known?'No records':historyValue(b.value,metric))
+  btn.setAttribute('aria-label',btn.title)
+  column.className='historyColumn'
+  tick.className='historyTick'
+  column.style.height=(100*b.value/scale.top)+'%'
+  if(b.value)column.style.minHeight='2px'
+  if(!b.known)btn.className='unrecorded'
+  btn.append(column,tick)
+  btn.onpointerenter=btn.onfocus=btn.onclick=()=>highlight(i)
+  btn.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+   e.preventDefault()
+   buttons[i+(e.key==='ArrowLeft'?-1:1)]?.focus()
+  }
+  buttons.push(btn)
+  plot.append(btn)
+ }
+ highlight(Math.min(c.index??bars.length-1,bars.length-1))
+ if(focused)buttons[c.index].focus({preventScroll:true})
+}
+function changeHistory(changes){
+ const v=profileView
+ if(!v?.stats)return
+ Object.assign(v.chart,{index:null},changes)
+ drawTimeline(v)
+}
+$('historyPeriod').onchange=e=>changeHistory({period:e.target.value,offset:0})
+$('historyJoins').onclick=()=>changeHistory({metric:1})
+$('historyTime').onclick=()=>changeHistory({metric:2})
+$('historyPrev').onclick=()=>changeHistory({offset:profileView.chart.offset+1})
+$('historyNext').onclick=()=>changeHistory({offset:Math.max(0,profileView.chart.offset-1)})
+$('historyLatest').onclick=()=>changeHistory({offset:0})

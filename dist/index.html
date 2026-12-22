@@ -6,12 +6,13 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=f53f80fd7074">
+<link rel="stylesheet" href="viewer.css?v=356fa4929851">
 <script defer src="windows.js?v=22841b8e0b46"></script>
-<script defer src="info.js?v=e8b6d8f61ff5"></script>
+<script defer src="info.js?v=88899e07efe5"></script>
 <script defer src="site.js?v=072947b0d813"></script>
 <script defer src="clients.js?v=56701d9a7a79"></script>
 <script defer src="community.js?v=05c6d8a88d87"></script>
+<script defer src="timeline.js?v=caedec993774"></script>
 </head>
 <body>
 <header>
@@ -81,7 +82,7 @@
 </fieldset>
 <div id="profileNotice" role="status">Loading client stats…</div>
 <div id="profileContent" hidden>
-<fieldset><legend>Channel activity</legend>
+<fieldset id="channelSummary"><legend>Channel activity</legend>
 <dl>
 <dt>Channel Admin</dt><dd id="adminOf"></dd>
 <dt>Channel visits</dt><dd id="visitTotal"></dd>
@@ -92,6 +93,7 @@
 <div class="profileTabs" role="group" aria-label="Client statistics">
 <button id="visitsTab" aria-pressed="true">Channels</button>
 <button id="peersTab" aria-pressed="false">Shared time</button>
+<button id="historyTab" aria-pressed="false" aria-controls="profileTimeline">History</button>
 </div>
 <div class="inset" id="profileGrid">
 <table aria-label="Client statistics">
@@ -103,6 +105,26 @@
 <tbody id="profileRows"></tbody>
 </table>
 <div id="profileEmpty"></div>
+</div>
+<div id="profileTimeline" class="inset" hidden>
+<div class="historyTools">
+<select id="historyPeriod" aria-label="Group history by">
+<option value="day">Daily</option><option value="week">Weekly</option>
+<option value="month">Monthly</option><option value="year">Yearly</option>
+</select>
+<div role="group" aria-label="History metric">
+<button id="historyJoins" aria-pressed="true">Connections</button>
+<button id="historyTime" aria-pressed="false">Time connected</button>
+</div>
+</div>
+<div class="historyRange">
+<button id="historyPrev" aria-label="Previous period" title="Previous period">◀</button>
+<span id="historyDates"></span>
+<button id="historyNext" aria-label="Next period" title="Next period">▶</button>
+<button id="historyLatest">Latest</button>
+</div>
+<div id="historyPlot" role="group" aria-label="Connection history graph"></div>
+<div id="historyReadout"><span id="historyPoint"></span><b id="historySum"></b></div>
 </div>
 <div id="profileHint"></div>
 </div>

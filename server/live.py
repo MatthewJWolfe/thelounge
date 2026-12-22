@@ -6,6 +6,7 @@ import sqlite3
 import time
 
 from query_pace import paced
+from timeline import Timelines
 from activity import Activity, RecentActivity, seed_connections
 import roster
 import group_badges
@@ -94,6 +95,7 @@ def serve(feed, recent=None):
     feed.run('servernotifyregister event=server')
     feed.run('servernotifyregister event=channel id=0')
     activity=Activity()
+    timelines=Timelines()
     feed.on_notify=activity.notify
     descs={}
     last=None
@@ -169,7 +171,7 @@ def serve(feed, recent=None):
         rooms[0]['server']=stats
         rooms[0]['profiles']=profiles_by_ref
         try:
-            rooms[0]['history']=history(roster.DB,clients,list_refs)
+            rooms[0]['history']=history(roster.DB,clients,list_refs,timelines=timelines,profiles=profiles_by_ref)
         except (OSError,sqlite3.Error,ValueError,KeyError):
             pass
         print(json.dumps(rooms,separators=(',',':')),flush=True)
