@@ -1,34 +1,112 @@
-"""Loopback only. Serialize refreshes, never serve stale presence on failure."""
-import json, socket, time
-from http.server import HTTPServer, BaseHTTPRequestHandler
+"""Loopback only. A single reader feeds both snapshots and browser streams."""
+import json
+import socket
+import threading
+import time
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+LIMIT=4194304
+
+
+def split_snapshot(raw):
+    rooms=json.loads(raw)
+    if not isinstance(rooms,list) or not rooms:
+        raise ValueError('Empty snapshot')
+    history=rooms[0].pop('history',None)
+    return (json.dumps(rooms,separators=(',',':')).encode(),
+            json.dumps(history).encode() if isinstance(history,list) else None)
+
+
+class Hub:
+    def __init__(self):
+        self.condition=threading.Condition()
+        self.running=False
+        self.version=0
+        self.data=self.history=None
+        self.until=0
+
+    def get(self,previous=0):
+        with self.condition:
+            self.until=time.monotonic()+25
+            if not self.running:
+                self.running=True
+                threading.Thread(target=self.read,daemon=True).start()
+            self.condition.wait_for(lambda:self.version!=previous and self.data is not None,10)
+            return self.version,self.data,self.history
+
+    def read(self):
+        while True:
+            try:
+                with socket.socket(socket.AF_UNIX) as s:
+                    s.settimeout(22)
+                    s.connect('/run/lounge-reader.sock')
+                    with s.makefile('rb') as stream:
+                        while True:
+                            line=stream.readline(LIMIT)
+                            if not line.endswith(b'\n'):
+                                raise EOFError()
+                            data,history=split_snapshot(line)
+                            with self.condition:
+                                if time.monotonic()>=self.until:
+                                    self.running=False
+                                    self.data=self.history=None
+                                    return
+                                self.data,self.history=data,history
+                                self.version+=1
+                                self.condition.notify_all()
+            except (OSError,EOFError,ValueError,TypeError,AttributeError):
+                with self.condition:
+                    self.data=self.history=None
+                    if time.monotonic()>=self.until:
+                        self.running=False
+                        return
+                time.sleep(2)
+
+
+hub=Hub()
+streams=threading.BoundedSemaphore(128)
+
 
 class API(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
 
+    def events(self):
+        if not streams.acquire(False):
+            self.send_error(503)
+            return
+        try:
+            self.connection.settimeout(10)
+            self.send_response(200)
+            self.send_header('Content-Type','text/event-stream')
+            self.send_header('Cache-Control','no-store')
+            self.end_headers()
+            self.wfile.write(b'retry: 2500\n\n')
+            last=0
+            while True:
+                version,data,_=hub.get(last)
+                if not data:
+                    self.wfile.write(b'event: unavailable\ndata: {}\n\n')
+                    return
+                if version!=last:
+                    self.wfile.write(b'data: '+data+b'\n\n')
+                    last=version
+                else:
+                    self.wfile.write(b': keepalive\n\n')
+                self.wfile.flush()
+        except OSError:
+            pass
+        finally:
+            streams.release()
+
     def do_GET(self):
+        if self.path=='/api/channels?events=1':
+            return self.events()
         if self.path not in ('/api/channels','/api/channels?clients=1'):
             self.send_error(404)
             return
-        if time.monotonic()>=self.server.expires:
-            self.server.data=None
-            self.server.history=None
-            try:
-                with socket.socket(socket.AF_UNIX) as s:
-                    s.settimeout(9)
-                    s.connect('/run/lounge-reader.sock')
-                    with s.makefile('rb') as stream:
-                        data=stream.read(4194304)
-                rooms=json.loads(data)
-                if isinstance(rooms,list) and rooms:
-                    history=rooms[0].pop('history',None)
-                    if isinstance(history,list):
-                        self.server.history=json.dumps(history).encode()
-                    self.server.data=json.dumps(rooms).encode()
-            except (OSError,ValueError):
-                pass
-            self.server.expires=time.monotonic()+8
-        payload=self.server.history if '?' in self.path else self.server.data
+        _,data,history=hub.get()
+        payload=history if '?' in self.path else data
         body=payload or b'{}'
         self.send_response(200 if payload else 503)
         self.send_header('Content-Type','application/json')
@@ -36,7 +114,7 @@ class API(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-HTTPServer.request_queue_size=64
-server=HTTPServer(('127.0.0.1',17482),API)
-server.expires=0
-server.serve_forever()
+
+if __name__=='__main__':
+    ThreadingHTTPServer.request_queue_size=64
+    ThreadingHTTPServer(('127.0.0.1',17482),API).serve_forever()

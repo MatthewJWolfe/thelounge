@@ -1,6 +1,7 @@
 const clientWindow=$('clientWindow')
 const clientDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
 const clientSort=new Intl.Collator(undefined,{sensitivity:'base',numeric:true})
+let refreshPending=false
 let clients=null,clientOrder='lastSeen',ascending=false,loadingClients=false,clientStamp=0
 function lifetime(entry){
  if(entry.seconds==null)return 'Unavailable'
@@ -42,7 +43,8 @@ function drawClients(){
  $('clientSummary').textContent=list.length+' of '+clients.length+' clients · '+list.filter(c=>c.online).length+' online'
 }
 async function loadClients(){
- if(loadingClients||!clientWindow.open||document.hidden)return
+ if(!clientWindow.open||document.hidden)return
+ if(loadingClients){refreshPending=true;return}
  loadingClients=true
  $('clientRefresh').disabled=true
  try{
@@ -64,6 +66,7 @@ async function loadClients(){
  }finally{
   loadingClients=false
   $('clientRefresh').disabled=false
+  if(refreshPending){refreshPending=false;loadClients()}
  }
 }
 for(const button of clientWindow.querySelectorAll('[data-sort]')){
@@ -87,8 +90,6 @@ clientWindow.addEventListener('close',()=>{
  $('clientSummary').textContent=''
  $('coverage').hidden=true
 })
-document.addEventListener('visibilitychange',loadClients)
-setInterval(loadClients,15000)
 setInterval(()=>{
  if(!clientWindow.open||!clients||document.hidden)return
  for(const cell of $('clientRows').querySelectorAll('[data-entry]'))cell.textContent=lifetime(clients[cell.dataset.entry])

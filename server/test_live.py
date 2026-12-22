@@ -1,0 +1,56 @@
+import json
+import unittest
+from api import split_snapshot
+from live import changed,Feed,signature,serve
+from unittest.mock import patch
+
+class LiveTest(unittest.TestCase):
+    def test_events(self):
+        for line in [b'notifycliententerview client_type=0 clid=22',
+                     b'notifyclientleftview reasonid=3 clid=7',
+                     b'notifyclientmoved ctid=9 clid=8|clid=7',
+                     b'notifyclientupdated clid=7 client_input_muted=1',
+                     b'notifychanneledited cid=6']:
+            self.assertTrue(changed(line,{b'7'}))
+        self.assertFalse(changed(b'notifycliententerview clid=8 client_type=1',{b'7'}))
+        self.assertFalse(changed(b'notifyclientleftview clid=8',{b'7'}))
+
+    def test_stream_private(self):
+        data,h=split_snapshot(b'[{"name":"Lobby","history":[{"nickname":"offline"}]}]')
+        self.assertNotIn(b'offline',data)
+        self.assertEqual(json.loads(h),[dict(nickname='offline')])
+
+    def test_interleaved(self):
+        class Wire:
+            parts=[b'notifyclientent', b'erview client_type=0 clid=17\n\rfoo=yes\n\rerror id=0 msg=ok\n\r']
+            def settimeout(self,t):pass
+            def sendall(self,b):pass
+            def recv(self,n):return self.parts.pop(0)
+        feed=Feed(Wire())
+        self.assertEqual(feed.run('whoami'),[{'foo':'yes'}])
+        self.assertTrue(feed.dirty)
+
+    def test_end_to_end_presence(self):
+        snapshots=[]
+        class Fake:
+            step=-1
+            def wait(self,deadline):
+                self.step+=1
+                if self.step==6:raise EOFError()
+                self.dirty=self.step in (1,2,5)
+            def run(self,cmd):
+                if cmd.startswith('servernotify'):return []
+                if cmd=='serverinfo':return [{}]
+                if cmd.startswith('channellist'):
+                    return [dict(cid=str(i),channel_name=str(i)) for i in (1,2)]
+                if cmd.startswith('clientinfo'):return [dict(client_database_id='4')]
+                if self.step in (0,5):return []
+                return [dict(client_type='0',clid='15',client_database_id='4',cid='1' if self.step==1 else '2',
+                    client_nickname='Tester',client_input_muted=str(int(self.step>=3)),
+                    client_output_muted=str(int(self.step>=4)))]
+        with patch('roster.descriptions',return_value={}),patch('live.history',return_value=[]),patch('builtins.print',side_effect=lambda x,**kw:snapshots.append(json.loads(x))):
+            with self.assertRaises(EOFError):serve(Fake())
+        self.assertEqual([[d['state'] for r in rooms for d in r['details']] for rooms in snapshots],
+                         [[],['active'],['active'],['muted'],['deafened'],[]])
+        self.assertEqual(snapshots[1][0]['users'],['Tester'])
+        self.assertEqual(snapshots[2][1]['users'],['Tester'])

@@ -154,16 +154,13 @@ pane.addEventListener('click',async e=>{
   case 'jump':$('search').value='';$('occupied').checked=false;folded.clear();render();$('rooms').querySelector('.selected')?.scrollIntoView({block:'nearest'});break
   case 'find':$('search').focus();$('search').select();break
   case 'reload':eventLine('Refreshing The Lounge…');refresh();break
-  case 'help':$('bottom').hidden=false;eventLine('Read-only viewer. Use + and − to open or close branches. Search by room or nickname.');eventLine('Click a user for connection info or a room for its description. Updates every 15 seconds. Join TeamSpeak to talk or send messages.');break
+  case 'help':$('bottom').hidden=false;eventLine('Read-only viewer. Use + and − to open or close branches. Search by room or nickname.');eventLine('Click a user for connection info or a room for its description. Live channel updates. Voice status is checked about once a second. Join TeamSpeak to talk or send messages.');break
  }
 })
-async function refresh(){
- if(busy||document.hidden)return
- busy=true
- try{
-  const res=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(14000)})
-  if(!res.ok)throw Error()
-  data=await res.json()
+let feed=null,retryTimer,watchdog,revision=0
+function display(nextData){
+  revision++
+  data=nextData
   const total=data.reduce((n,row)=>n+row.users.length,0)
   $('total').textContent=total
   $('state').textContent='Online'
@@ -180,7 +177,9 @@ async function refresh(){
   else if(snapshot!==next)eventLine('Channel activity updated.')
   lastOnline=total
   if(snapshot!==next){snapshot=next;render()}
- }catch{
+}
+
+function unavailable(){
   if(lastOnline!==null||!$('log').childElementCount)eventLine('Server unavailable. Retrying…')
   lastOnline=null
   snapshot=''
@@ -192,7 +191,59 @@ async function refresh(){
   $('total').textContent='—'
   $('dot').className=''
   $('update').textContent='Live viewer unavailable. Retrying shortly.'
+}
+
+async function refresh(){
+ if(busy||document.hidden)return
+ const before=revision
+ busy=true
+ try{
+  const res=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(14000)})
+  if(!res.ok)throw Error()
+  const rows=await res.json()
+  if(revision===before)display(rows)
+ }catch{
+  if(revision===before)unavailable()
  }finally{busy=false}
+}
+
+function stopLive(){
+ clearTimeout(retryTimer)
+ clearTimeout(watchdog)
+ feed?.close()
+ feed=null
+}
+
+function startLive(){
+ stopLive()
+ if(document.hidden)return
+ function retry(){
+  stopLive()
+  refresh()
+  loadClients()
+  retryTimer=setTimeout(startLive,5000)
+ }
+ if(!window.EventSource){retry();return}
+ const source=feed=new EventSource(endpoint+'?events=1')
+ function arm(){
+  clearTimeout(watchdog)
+  watchdog=setTimeout(retry,26000)
+ }
+ arm()
+ source.onmessage=e=>{
+  if(feed!==source)return
+  try{
+   display(JSON.parse(e.data))
+   arm()
+   loadClients()
+  }catch{retry()}
+ }
+ source.onerror=()=>{if(feed===source)retry()}
+ source.addEventListener('unavailable',()=>{
+  if(feed!==source)return
+  unavailable()
+  retry()
+ })
 }
 $('copy').onclick=async()=>{
  const label=$('copy').firstElementChild
@@ -202,6 +253,7 @@ $('copy').onclick=async()=>{
  reset=setTimeout(()=>label.textContent='thelounge.to',1800)
 }
 $('occupied').onchange=render
-document.addEventListener('visibilitychange',refresh)
-refresh()
-setInterval(refresh,15000)
+document.addEventListener('visibilitychange',startLive)
+window.addEventListener('pagehide',stopLive)
+window.addEventListener('pageshow',startLive)
+window.addEventListener('online',startLive)

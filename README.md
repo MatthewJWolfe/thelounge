@@ -8,7 +8,7 @@ Serve dist/ as static files. There is no build step. The production API permits 
 
 ## Server
 
-This installation expects Linux with systemd, Docker, Python and an existing host-local roles module under /root/ts6-roles. That private adapter provides connect(), run(command) returning escaped ServerQuery fields, and ssh.close(). Credentials and the adapter stay on the host. The privileged socket helper uses only the fixed channellist and clientlist commands. It never reads HTTP input. Only an unprivileged loopback service can open the reader socket. It caches sanitized results for eight seconds in memory. Caddy serves the assets and proxies the exact API path over HTTPS. No TeamSpeak management port is public.
+This installation expects Linux with systemd, Docker, Python and an existing host-local roles module under /root/ts6-roles. That private adapter provides connect(), run(command) returning escaped ServerQuery fields, and ssh.close(). Credentials and the adapter stay on the host. The socket helper subscribes to local server and channel events and issues fixed read-only queries. It never reads HTTP input. Only an unprivileged loopback service can open the reader socket. It shares one sanitized feed among active tabs. Caddy serves the assets and proxies the exact API path over HTTPS. No TeamSpeak management port is public.
 
 For this host, install dist/ and server/ under /opt/lounge-web with root ownership and run sh server/install.sh as root for initial setup. Both thelounge.to and ts.thelounge.to must resolve to this machine. TCP 443 serves HTTPS and TCP 80 redirects to HTTPS. After frontend changes, update the contents of the mounted dist directory in place. Recreate the Caddy container to apply changes to the mounted configuration. Run sh server/check.sh https://ts.thelounge.to to verify the API and python3 -B server/test_roster.py to run offline checks.
 
@@ -51,8 +51,14 @@ Keep exports outside the repository and web root. Run server/import_history.py f
 
 ### Automatic history matching
 
-The history and role services each subscribe to TeamSpeak server events on their own local SSH session. They check connected users once after subscribing and again on voice joins, including guests. ServerQuery joins and disconnects do not trigger checks. A whoami command keeps each idle session open every four minutes. If the connection fails, systemd restarts the affected listener and the initial check covers users still online. The web viewer keeps its separate refresh interval.
+The history and role services each subscribe to TeamSpeak server events on their own local SSH session. They check connected users once after subscribing and again on voice joins, including guests. ServerQuery joins and disconnects do not trigger checks. A whoami command keeps each idle session open every four minutes. If the connection fails, systemd restarts the affected listener and the initial check covers users still online. The viewer uses a separate query connection while active.
 
 The role service override loads the existing host-private match.scan(seen) policy. The independent lounge-history.service uses clientlist -uid and clientinfo to check identities. It verifies that the live identity and database ID agree with the public key before linking an archived identity. Clients must use their original identity and be connected during a check. Nicknames never determine matches.
 
 The service stores current-to-legacy identity links privately in /var/lib/lounge-history/links.json. Back up that file with legacy.json and totals.json. Restart lounge-history.service after replacing the archive. Its links survive server restarts and changes to local numeric client IDs. The public viewer merges the statistics when it reads the data and never receives the identity keys. Permission restoration runs independently, with its own roster and state. The history service does not assign groups or change TeamSpeak counters.
+
+## Live presence
+
+Visible tabs receive server-sent events at /api/channels?events=1. The browser closes the stream when hidden and reconnects on return. If streaming fails, it requests a snapshot and retries. Caddy must forward the stream without buffering. The loopback API allows up to 128 simultaneous streams and closes its shared reader shortly after the last request. The client history is available separately and is excluded from the stream.
+
+Join, departure and move notifications trigger an immediate roster update. This server does not offer an audio event subscription. While users are online and the viewer is active, one shared clientlist query checks mute, output mute and away flags about once per second. A rotating clientinfo request checks additional output-only status. A full refresh every 15 seconds reconciles metadata, connection statistics and missed events. Run curl -N 'https://thelounge.to/api/channels?events=1' to inspect the live feed.

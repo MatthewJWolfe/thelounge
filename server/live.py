@@ -1,0 +1,154 @@
+"""One outbound-only socket reader for all active viewer tabs."""
+import json
+import socket
+import select
+import sqlite3
+import time
+
+import roster
+from history import history
+
+
+def changed(line, active):
+    kind, _, raw=line.partition(b' ')
+    if kind.startswith(b'notifychannel') or kind==b'notifyserveredited':
+        return True
+    for part in raw.split(b'|'):
+        fields=dict(item.split(b'=',1) for item in part.split() if b'=' in item)
+        if kind==b'notifycliententerview' and fields.get(b'client_type')!=b'1':
+            return True
+        if kind in (b'notifyclientleftview',b'notifyclientmoved',b'notifyclientupdated') and fields.get(b'clid') in active:
+            return True
+    return False
+
+
+class Feed:
+    def __init__(self,ch):
+        self.ch=ch
+        self.active=set()
+        self.dirty=False
+        self.closed=select.poll()
+        self.closed.register(1,select.POLLHUP|select.POLLERR|select.POLLRDHUP)
+        self.tail=b''
+
+    def read(self,timeout):
+        self.ch.settimeout(max(.001,timeout))
+        packet=self.ch.recv(65536)
+        if not packet:
+            raise EOFError('Query closed')
+        lines=(self.tail+packet).split(b'\n')
+        self.tail=lines.pop()
+        if len(self.tail)>4194304:
+            raise ValueError('Incomplete query response')
+        for raw in lines:
+            line=raw.strip(b'\r')
+            if line.startswith(b'notify'):
+                self.dirty |= changed(line,self.active)
+            elif line:
+                yield line
+
+    def run(self,cmd):
+        self.ch.settimeout(4)
+        self.ch.sendall(cmd.encode()+b'\n')
+        deadline=time.monotonic()+4
+        result=[]
+        done=False
+        while not done:
+            if time.monotonic()>=deadline:
+                raise TimeoutError()
+            for line in self.read(deadline-time.monotonic()):
+                if line.startswith(b'error '):
+                    if line.split()[1] not in (b'id=0',b'id=1281'):
+                        raise RuntimeError('Query failed: '+cmd.split()[0])
+                    done=True
+                else:
+                    for row in line.decode().split('|'):
+                        result.append(dict(x.split('=',1) for x in row.split() if '=' in x))
+        return result
+
+    def wait(self,deadline):
+        while not self.dirty and time.monotonic()<deadline:
+            if self.closed.poll(0):
+                raise BrokenPipeError()
+            try:
+                list(self.read(min(1,deadline-time.monotonic())))
+            except socket.timeout:
+                continue
+
+
+def signature(rows):
+    return sorted((r['clid'],r['client_database_id'],r['cid'],r['client_nickname'],roster.status(r)) for r in rows)
+
+
+def serve(feed):
+    feed.run('servernotifyregister event=server')
+    feed.run('servernotifyregister event=channel id=0')
+    last=None
+    full=0
+    tick=0
+    extras={}
+    detail_index=0
+    while True:
+        feed.wait(tick)
+        now=time.monotonic()
+        event=feed.dirty
+        feed.dirty=False
+        clients=[r for r in feed.run('clientlist -voice -times -away') if r.get('client_type')=='0']
+        feed.active={r['clid'].encode() for r in clients}
+        # Refresh channel metadata and counters independently of presence.
+        complete=now>=full
+        if complete or event:
+            channels=feed.run('channellist -icon -flags')
+            try:
+                descs=roster.descriptions()
+            except sqlite3.Error:
+                descs={}
+        if complete:
+            stats=roster.server_stats(feed.run('serverinfo')[0])
+            full=now+15
+        current={}
+        for index,r in enumerate(clients):
+            key=(r['clid'],r['client_database_id'])
+            extra=extras.get(key,{})
+            if complete or key not in extras or index==detail_index%len(clients):
+                detail=feed.run('clientinfo clid=%d'%int(r['clid']))
+                if not detail or detail[0].get('client_database_id')!=key[1]:
+                    feed.dirty=True
+                    continue
+                extra={k:v for k,v in detail[0].items() if k.startswith('connection_') or k=='client_outputonly_muted'}
+            current[key]=extra
+            r.update(extra)
+            if not complete and 'client_lastconnected' in r:
+                r.pop('connection_connected_time',None)
+        detail_index+=1
+        extras=current
+        tick=min(full,now+1) if clients else full
+        if feed.dirty:
+            continue
+        state=signature(clients)
+        if state==last and not complete and not event:
+            continue
+        known={c['cid'] for c in channels}
+        if any(r['cid'] not in known for r in clients):
+            feed.dirty=True
+            continue
+        rooms=roster.public(channels,clients,descs,stats['ping'])
+        rooms[0]['server']=stats
+        try:
+            rooms[0]['history']=history(roster.DB,clients)
+        except (OSError,sqlite3.Error,ValueError,KeyError):
+            pass
+        print(json.dumps(rooms,separators=(',',':')),flush=True)
+        last=state
+
+
+if __name__=='__main__':
+    import roles
+    roles.connect()
+    try:
+        serve(Feed(roles.ch))
+    except BrokenPipeError:
+        import os
+        os._exit(0)
+    finally:
+        roles.ssh.close()

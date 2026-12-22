@@ -5,10 +5,9 @@ StateDirectoryMode=0700
 UMask=0077
 WorkingDirectory=/root/ts6-roles
 Environment=PYTHONPATH=/root/ts6-roles
-ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/roster.py
+ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/live.py
 StandardInput=null
 StandardOutput=socket
-RuntimeMaxSec=10
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=read-only
