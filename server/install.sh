@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd /opt/lounge-web
+getent passwd lounge-view >/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin lounge-view
+install -m 644 server/lounge-* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now lounge-reader.socket lounge-view.service
+systemctl restart lounge-view.service
+if ! docker container inspect lounge-web >/dev/null 2>&1; then
+ docker run -d --name lounge-web --restart unless-stopped --network host --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges --tmpfs /tmp -v lounge-certs:/data -v lounge-config:/config -v /opt/lounge-web/dist:/opt/lounge-web/dist:ro -v /opt/lounge-web/server/Caddyfile:/etc/caddy/Caddyfile:ro caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+fi

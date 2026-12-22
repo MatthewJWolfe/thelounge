@@ -1,0 +1,29 @@
+{
+ admin off
+ auto_https disable_redirects
+ servers {
+  protocols h1 h2
+ }
+}
+ts.thelounge.to {
+ tls {
+  issuer acme {
+   disable_http_challenge
+  }
+ }
+ header {
+  X-Content-Type-Options nosniff
+  X-Robots-Tag "noindex, noarchive"
+  Referrer-Policy no-referrer
+  Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+ }
+ handle /api/channels {
+  header Access-Control-Allow-Origin "https://thelounge-to-voice.l0up.chatgpt.site"
+  header Cache-Control "no-store"
+  reverse_proxy 127.0.0.1:17482
+ }
+ handle {
+  root * /opt/lounge-web/dist
+  file_server
+ }
+}

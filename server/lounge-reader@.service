@@ -1,0 +1,15 @@
+[Service]
+WorkingDirectory=/root/ts6-roles
+Environment=PYTHONPATH=/root/ts6-roles
+ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/roster.py
+StandardInput=null
+StandardOutput=socket
+RuntimeMaxSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=

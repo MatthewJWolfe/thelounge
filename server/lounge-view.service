@@ -1,0 +1,15 @@
+[Unit]
+Requires=lounge-reader.socket
+After=lounge-reader.socket
+[Service]
+User=lounge-view
+ExecStart=/usr/bin/python3 -I -B /opt/lounge-web/server/api.py
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+[Install]
+WantedBy=multi-user.target

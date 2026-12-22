@@ -1,0 +1,8 @@
+[Socket]
+ListenStream=/run/lounge-reader.sock
+SocketUser=lounge-view
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+[Install]
+WantedBy=sockets.target

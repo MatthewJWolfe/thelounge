@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<title>The Lounge — TeamSpeak</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><script defer src="site.js"></script>
+</head>
+<body>
+<header>
+<a class="brand" href="#home"><img src="logo.svg" alt="">thelounge.to</a>
+<nav><a href="#home">Home</a><a href="#channels">Channels</a><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download<span> TeamSpeak</span></a></nav>
+</header>
+<main>
+<section id="home">
+<div class="intro">
+<div class="label tag">TeamSpeak server</div>
+<h1>The<br>Lounge<span>.</span></h1>
+<div class="actions">
+<a class="join" href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 13h4v8H5q-2 0-2-2zm18 0h-4v8h2q2 0 2-2z"/></svg>Connect</a>
+<button id="copy" aria-label="Copy server address"><span>thelounge.to</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></svg></button>
+</div>
+</div>
+<img class="art" src="sound.svg" alt="">
+</section>
+<section id="channels" hidden>
+<div class="label tag">Server viewer</div>
+<h2>Channels<span>.</span></h2>
+<div class="tools"><span id="update" role="status">Connecting…</span><label><input type="checkbox" id="occupied"> Hide empty channels</label></div>
+<div id="rooms"></div>
+</section>
+</main>
+<footer>
+<div><div class="label">Server status</div><strong><i id="dot"></i><span id="state">Checking…</span></strong></div>
+<a href="#channels"><div class="label">Users online</div><strong id="total">—</strong></a>
+<div><div class="label">Location</div><strong>Toronto, Canada</strong></div>
+<div><div class="label">Local time</div><strong id="clock"></strong></div>
+</footer>
+</body></html>
