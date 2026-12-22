@@ -19,7 +19,7 @@
 <details><summary>Connections</summary><div><button data-do="server">Server Connection Info</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
 <details><summary>View</summary><div><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
-<details><summary>Tools</summary><div><button data-do="clients">Client List</button><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
+<details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
 <div class="bar">
@@ -28,7 +28,7 @@
 <button data-do="expand" title="Expand all"><span class="ico more"></span></button><button data-do="collapse" title="Collapse all"><span class="ico less"></span></button>
 <button data-do="find" title="Find channel or user"><span class="ico glass"></span></button>
 <label><input id="occupied" type="checkbox">Hide empty channels</label></div>
-<div class="tabs"><button data-do="root" title="Show all channels"><span class="ico orb"></span>The Lounge</button><button class="connection" data-do="server" title="Server Connection Info"><span class="ico server"></span>Server Info</button></div>
+<div class="tabs"><button data-do="root" title="Show all channels"><span class="ico orb"></span>The Lounge</button><button class="clientListButton" data-do="clients" aria-haspopup="dialog" aria-controls="clientWindow"><span class="ico person" aria-hidden="true"></span>Client List</button><button class="connection" data-do="server" title="Server Connection Info"><span class="ico server"></span>Server Info</button></div>
 <div id="rooms" class="inset" aria-label="Server tree">Connecting…</div>
 <div id="bottom">
 <div id="log" class="inset" aria-label="Viewer events"></div>

@@ -39,7 +39,9 @@ Use the header to copy the voice server address. The header and live status foot
 
 TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [provided forum image](https://discourse-forums-images.s3.dualstack.us-east-2.amazonaws.com/original/2X/2/269d8bb30efc4bdf5c99f1f27c2aeadc1ca2fa5d.png).
 
-## Tools → Client List
+## Client List
+
+Select Client List next to Server Info above the channel tree.
 
 Anyone can search the combined voice history from both servers, including offline clients. The viewer fetches /api/channels?clients=1 while the window is open. Nicknames and connection counts come from the TeamSpeak database. Last seen uses Toronto time and falls back to the last login when a disconnect is unavailable. Lifetime time sums completed sessions in the retained logs and active session durations. A ≥ marks incomplete coverage. Hover over a total for the number of sessions timed. First connected uses the earliest recorded client creation date. The client list includes imported offline identities and adds their connection counts to verified returning clients. The old server’s login records cover a longer period than its retained session logs.
 

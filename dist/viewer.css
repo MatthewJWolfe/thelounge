@@ -106,7 +106,16 @@ summary::-webkit-details-marker{display:none}
 #channels .window:not(.full) :is(.titlebar,.caption){cursor:move}
 .titlebar,.caption{touch-action:none;user-select:none;flex:none}
 #channels .orb{background:url(teamspeak.png) center/contain no-repeat}
-#channels .tabs .connection{margin-left:auto;padding:3px 9px;height:24px}
+#channels .tabs :is(.clientListButton,.connection){padding:3px 9px;height:24px;white-space:nowrap}
+#channels .tabs .clientListButton{margin-left:auto}
+#channels .tabs :is(.clientListButton,.connection):active{box-shadow:var(--sunken)}
+#viewer .tabs:not(.lower){container-type:inline-size}
+@container (max-width:320px){
+ #channels #viewer .tabs:not(.lower) button{padding-inline:5px;gap:4px}
+}
+@container (max-width:275px){
+ #viewer .tabs:not(.lower) .ico{display:none}
+}
 #channels .popup{overflow:visible;border-radius:6px}
 .popup[open]{display:flex;flex-direction:column}
 .popup .caption{border-radius:6px 6px 0 0;gap:0}
