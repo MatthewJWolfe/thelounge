@@ -231,7 +231,6 @@ function paintProfile(p){
  $('adminOf').classList.toggle('hasAdmin',p.admins.length>0)
  $('visitTotal').textContent=p.rooms.reduce((n,r)=>n+r.visits,0).toLocaleString()
  $('roomTotal').textContent=profileClock(p.rooms.reduce((n,r)=>n+r.seconds,0))
- $('sharedTotal').textContent=profileClock(p.together)
  $('profileNotice').textContent=p.stale?'Tracking paused. Showing the last recorded totals.':''
  profileTable()
 }
