@@ -1,15 +1,15 @@
-"""One outbound-only socket reader for all active viewer tabs."""
+"""One outbound-only socket reader for server activity and all viewer tabs."""
 import json
 import socket
 import select
 import sqlite3
 import time
 
-from activity import Activity
+from activity import Activity, RecentActivity, seed_connections
 import roster
 import group_badges
 from profiles import profiles
-from history import history
+from history import history, LOGS, STATE
 
 
 def changed(line, active):
@@ -87,7 +87,7 @@ def signature(rows):
                    r.get('client_channel_group_id',''),r.get('client_servergroups','')) for r in rows)
 
 
-def serve(feed):
+def serve(feed, recent=None):
     feed.run('servernotifyregister event=server')
     feed.run('servernotifyregister event=channel id=0')
     activity=Activity()
@@ -153,7 +153,12 @@ def serve(feed):
             profiles_by_ref={}
             list_refs.clear()
         rooms=roster.public(channels,clients,descs,stats['ping'])
-        rooms[0]['activity']=activity.update(clients,channels,rooms)
+        events=activity.update(clients,channels,rooms)
+        if recent is not None:
+            recent.append(events)
+            if last is None:
+                events=list(recent.lines)
+        rooms[0]['activity']=events
         rooms[0]['server']=stats
         rooms[0]['profiles']=profiles_by_ref
         try:
@@ -166,9 +171,15 @@ def serve(feed):
 
 if __name__=='__main__':
     import roles
+    def seed():
+        try:
+            return seed_connections(LOGS,roster.DB)
+        except (OSError,sqlite3.Error):
+            return []
+    recent=RecentActivity(STATE.with_name('activity.json'),seed)
     roles.connect()
     try:
-        serve(Feed(roles.ch))
+        serve(Feed(roles.ch),recent)
     except BrokenPipeError:
         import os
         os._exit(0)

@@ -1,9 +1,12 @@
 import io
 import json
+import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from activity import Activity
+from activity import Activity, RecentActivity, seed_connections
 from api import Hub, API, split_snapshot
 import roster
 
@@ -93,29 +96,76 @@ class ActivityTest(unittest.TestCase):
         self.assertIn('The description for “Home” changed.', lines)
         self.assertNotRegex(str(lines), 'private|moved')
 
-    def test_only_live_subscribers_receive_events(self):
+    def test_new_subscribers_receive_all_and_live_subscribers_only_changes(self):
         data, history, profiles, events = split_snapshot(b'[{"name":"Lobby","activity":[[123,"a move"]]}]')
         self.assertNotIn(b'a move',data)
         hub = Hub()
-        hub.data, hub.version, hub.running = data, 4, True
+        hub.data, hub.version, hub.baseline = data, 4, 2
         hub.activity.extend([(2,[120,'old']), (4,events[0])])
-        self.assertEqual(hub.get()[3], [])
+        self.assertEqual(hub.get()[3:], ([[120,'old']]+events,True))
+        self.assertEqual(hub.get(1)[3:],hub.get()[3:])
         self.assertEqual(hub.get(2)[3], events)
         self.assertEqual(hub.get(3)[3], events)
         with patch.object(hub.condition,'wait_for'):
             self.assertEqual(hub.get(4)[3], [])
 
+    def test_bounded_history_survives_restarts_and_preserves_same_second_events(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/'activity.json'
+            recent = RecentActivity(path, lambda: [(1,'seed')])
+            recent.append([(42,'move '+str(i)) for i in range(45)])
+            saved = json.loads(path.read_text())
+            self.assertEqual(len(saved),40)
+            self.assertEqual(saved[0],[42,'move 5'])
+            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            reopened = RecentActivity(path, lambda: self.fail('reseeded existing history'))
+            self.assertEqual(list(reopened.lines),saved)
+            reopened.append([(43,'another')])
+            self.assertEqual(json.loads(path.read_text())[-1],[43,'another'])
+
+    def test_first_start_imports_only_public_voice_names_across_log_rotation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            path=str(root/'test.db')
+            db=sqlite3.connect(path)
+            db.execute("CREATE TABLE clients (server_id,client_id,client_nickname,client_totalconnections)")
+            db.execute("INSERT INTO clients VALUES (1,7,'Public',3)")
+            db.commit()
+            db.close()
+            def line(n,action='client connected',person=7):
+                return f"2026-12-21 23:10:{n:02}.123456|INFO    |VirtualServer |1  |{action} 'private'(id:{person}) reason 'secret'\n"
+            (root/'tsserver_1_1.log').write_text(''.join(line(i) for i in range(36)))
+            (root/'tsserver_2_1.log').write_text(''.join(line(i,'client disconnected') for i in range(36,48)) +
+                line(49,'query client connected')+line(50,person=8))
+            rows=seed_connections(root,path)
+            self.assertEqual(len(rows),40)
+            self.assertEqual(rows[-1][0]-rows[0][0],39)
+            self.assertEqual(rows[-1][1],'“Public” disconnected from the server.')
+            self.assertNotRegex(str(rows),'private|secret|id:')
+
+    def test_reader_collects_before_any_browser_request(self):
+        hub = Hub()
+        source = io.BytesIO(b''.join(json.dumps([{'activity':[[i,'event']]}]).encode()+b'\n' for i in range(52)))
+        class End(Exception):
+            pass
+        with patch('api.socket.socket') as connect, patch('api.time.sleep', side_effect=End):
+            connect.return_value.__enter__.return_value.makefile.return_value = source
+            with self.assertRaises(End):
+                hub.read()
+        self.assertEqual(hub.version,52)
+        self.assertEqual([line[0] for _,line in hub.activity],list(range(12,52)))
+
     def test_sse_frame(self):
         stream = API.__new__(API)
         stream.wfile = io.BytesIO()
         lines = [[123,'“Bea” muted.']]
-        with patch('api.hub.get',side_effect=[(1,b'[]',None,[]),(2,b'[]',None,lines),(2,None,None,[])]), \
+        with patch('api.hub.get',side_effect=[(1,b'[]',None,[],True),(2,b'[]',None,lines,False),(2,None,None,[],False)]), \
                 patch.object(stream,'connection',create=True), patch.object(stream,'send_response'), \
                 patch.object(stream,'send_header'), patch.object(stream,'end_headers'):
             stream.events()
         frames = stream.wfile.getvalue().split(b'\n\n')
-        self.assertEqual(frames[1:3],[b'data: []']*2)
-        self.assertEqual(frames[3], b'event: activity\ndata: '+json.dumps(lines).encode())
+        self.assertEqual(frames[1:4],[b'data: []',b'event: recent\ndata: []',b'data: []'])
+        self.assertEqual(frames[4], b'event: activity\ndata: '+json.dumps(lines).encode())
 
 
 if __name__ == '__main__':

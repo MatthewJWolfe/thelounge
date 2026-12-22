@@ -24,25 +24,20 @@ def split_snapshot(raw):
 class Hub:
     def __init__(self):
         self.condition=threading.Condition()
-        self.running=False
         self.profiles={}
         self.version=0
         self.activity=deque(maxlen=40)
         self.data=self.history=None
-        self.until=0
+        self.baseline=0
 
     def get(self,previous=0,ref=None):
         with self.condition:
-            self.until=time.monotonic()+25
-            if not self.running:
-                self.running=True
-                threading.Thread(target=self.read,daemon=True).start()
             self.condition.wait_for(lambda:self.version!=previous and self.data is not None,10)
             if ref:
                 return self.profiles.get(ref) if self.data else None
-            # Opening a stream establishes a baseline, never replay earlier visits.
-            events=[line for version,line in self.activity if version>previous] if previous else []
-            return self.version,self.data,self.history,events
+            reset=previous==0 or previous<self.baseline
+            events=[line for version,line in self.activity if reset or version>previous]
+            return self.version,self.data,self.history,events,reset
 
     def read(self):
         while True:
@@ -50,6 +45,7 @@ class Hub:
                 with socket.socket(socket.AF_UNIX) as s:
                     s.settimeout(22)
                     s.connect('/run/lounge-reader.sock')
+                    first=True
                     with s.makefile('rb') as stream:
                         while True:
                             line=stream.readline(LIMIT)
@@ -57,11 +53,10 @@ class Hub:
                                 raise EOFError()
                             data,history,profiles,activity=split_snapshot(line)
                             with self.condition:
-                                if time.monotonic()>=self.until:
+                                if first:
                                     self.activity.clear()
-                                    self.running=False
-                                    self.data=self.history=None
-                                    return
+                                    self.baseline=self.version+1
+                                    first=False
                                 self.profiles=profiles
                                 self.data,self.history=data,history
                                 self.version+=1
@@ -69,11 +64,7 @@ class Hub:
                                 self.condition.notify_all()
             except (OSError,EOFError,ValueError,TypeError,AttributeError):
                 with self.condition:
-                    self.activity.clear()
                     self.data=self.history=None
-                    if time.monotonic()>=self.until:
-                        self.running=False
-                        return
                 time.sleep(2)
 
 
@@ -98,14 +89,15 @@ class API(BaseHTTPRequestHandler):
             self.wfile.write(b'retry: 2500\n\n')
             last=0
             while True:
-                version,data,_,events=hub.get(last)
+                version,data,_,events,reset=hub.get(last)
                 if not data:
                     self.wfile.write(b'event: unavailable\ndata: {}\n\n')
                     return
                 if version!=last:
                     self.wfile.write(b'data: '+data+b'\n\n')
-                    if events:
-                        self.wfile.write(b'event: activity\ndata: '+json.dumps(events).encode()+b'\n\n')
+                    if reset or events:
+                        kind=b"recent" if reset else b"activity"
+                        self.wfile.write(b'event: '+kind+b'\ndata: '+json.dumps(events).encode()+b'\n\n')
                     last=version
                 else:
                     self.wfile.write(b': keepalive\n\n')
@@ -122,10 +114,12 @@ class API(BaseHTTPRequestHandler):
         if match:
             profile=hub.get(ref=match[1])
             return self.reply(json.dumps(profile).encode() if profile else None)
-        if self.path not in ('/api/channels','/api/channels?clients=1'):
+        if self.path not in ('/api/channels','/api/channels?clients=1','/api/channels?activity=1'):
             self.send_error(404)
             return
-        _,data,history,_=hub.get()
+        _,data,history,events,_=hub.get()
+        if self.path.endswith("?activity=1"):
+            return self.reply(json.dumps(events).encode())
         payload=history if '?' in self.path else data
         self.reply(payload)
 
@@ -140,5 +134,7 @@ class API(BaseHTTPRequestHandler):
 
 
 if __name__=='__main__':
+    # Stay subscribed even if no browser is open.
+    threading.Thread(target=hub.read,daemon=True).start()
     ThreadingHTTPServer.request_queue_size=64
     ThreadingHTTPServer(('127.0.0.1',17482),API).serve_forever()

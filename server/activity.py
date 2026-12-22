@@ -1,6 +1,11 @@
 """Public events for the live viewer. Keep query identifiers and free text local."""
 from collections import deque
 from dataclasses import dataclass, replace
+from contextlib import closing
+from datetime import datetime, timezone
+import json
+import sqlite3
+import sys
 import time
 
 import roster
@@ -161,3 +166,70 @@ class Activity:
         for cid in old_rooms.keys() - self.rooms.keys():
             lines.append((now, f'Channel {quote(old_rooms[cid]["name"])} was deleted.'))
         return list(lines)
+
+
+class RecentActivity:
+    """One private, bounded file of already-public messages, owned by the reader."""
+
+    def __init__(self, path, seed):
+        self.path = path
+        self.lines = deque(maxlen=40)
+        try:
+            saved = json.loads(path.read_text())
+            if not isinstance(saved, list) or not all(
+                isinstance(row, list) and len(row) == 2 and isinstance(row[0], int)
+                and 0 <= row[0] <= 253402300799 and isinstance(row[1], str) for row in saved
+            ):
+                raise ValueError('Invalid activity file')
+            self.lines.extend(saved)
+        except FileNotFoundError:
+            self.lines.extend(seed())
+            self.save()
+        except (ValueError, OSError):
+            print('Could not read recent activity', file=sys.stderr)
+
+    def save(self):
+        tmp = self.path.with_suffix('.tmp')
+        try:
+            tmp.write_text(json.dumps(list(self.lines), separators=(',', ':')))
+            tmp.chmod(0o600)
+            tmp.replace(self.path)
+        except OSError:
+            # A full disk must not take down the live viewer.
+            print('Could not save recent activity', file=sys.stderr)
+
+    def append(self, events):
+        if events:
+            self.lines.extend(events)
+            self.save()
+
+
+def seed_connections(logs, db_uri):
+    """First deployment only. Resolve voice IDs to names already visible in Client List."""
+    from history import EVENT
+    with closing(sqlite3.connect(db_uri, uri=True, timeout=1)) as db:
+        names = {str(i).encode(): name for i, name in db.execute(
+            'SELECT client_id,client_nickname FROM clients WHERE server_id=1 '
+            'AND client_id>1 AND client_totalconnections>0')}
+    recent = deque(maxlen=40)
+    for path in sorted(logs.glob('tsserver_*_1.log'), reverse=True):
+        if path.is_symlink() or not path.is_file():
+            continue
+        batch = deque(maxlen=40)
+        with path.open('rb') as stream:
+            for line in stream:
+                if not line.endswith(b'\n'):
+                    continue
+                match = EVENT.match(line)
+                if not match or not names.get(match[3]):
+                    continue
+                try:
+                    date = datetime.fromisoformat(match[1].decode().strip()).replace(tzinfo=timezone.utc)
+                except ValueError:
+                    continue
+                action = 'connected to' if match[2] == b'connected' else 'disconnected from'
+                batch.append((int(date.timestamp()), f'{quote(names[match[3]])} {action} the server.'))
+        recent.extendleft(reversed(list(batch)[-(40-len(recent)):]))
+        if len(recent) == 40:
+            break
+    return list(recent)

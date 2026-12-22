@@ -16,9 +16,11 @@ Visitors see display names in all occupied rooms, including private rooms. The s
 
 ## Windows-style Channels tab
 
-The viewer preserves server order, spacer lines, the default channel and nested rooms. The parent field points to a row in the current response. Each icon is a small PNG, encoded as base64. The tree shows group icons beside online users. The viewer excludes personal account badges and chat history. The viewer shows the last 40 log lines in the current tab.
+The viewer preserves server order, spacer lines, the default channel and nested rooms. The parent field points to a row in the current response. Each icon is a small PNG, encoded as base64. The tree shows group icons beside online users. The viewer excludes personal account badges and chat history. The viewer opens with up to 40 recent server events. Clear log only clears the current display.
 
-The live stream sends separate activity events to connected viewers. Joins, moves, departures and moderation use voice notifications, with the roster as a fallback. The reader compares names, effective voice state, visible group badges and channel metadata between snapshots. It only names a moderator who is a known voice client. Neither chat nor custom reasons are included. Times are shown in Toronto time. The API keeps up to 40 events in memory for active streams, with no activity archive or replay on a new connection. Hidden tabs and snapshot-only clients can miss events.
+The live stream sends separate activity events to connected viewers. Joins, moves, departures and moderation use voice notifications, with the roster as a fallback. The reader compares names, effective voice state, visible group badges and channel metadata between snapshots. It only names a moderator who is a known voice client. Neither chat nor custom reasons are included. Times are shown in Toronto time. The reader runs continuously, even with no viewers. It atomically replaces /var/lib/lounge-history/activity.json with at most 40 sanitized messages and timestamps. At first installation the reader uses available voice connection and disconnection logs with current Client List names. Earlier channel moves and status changes cannot be reconstructed. The reader resumes from the saved file on restart. Events during reader downtime may be missed.
+
+A new or reconnected stream starts with a recent event containing the current list and then sends activity events with new lines. The browser replaces the list on replay and appends new events in order. Snapshot-only browsers can request /api/channels?activity=1. The activity feed is public to anyone with the site URL.
 
 After deploying or changing custom channel or group artwork, run the following on the voice host as root. The script stages assigned PNGs outside the public web root.
 
@@ -37,7 +39,7 @@ The browser renders a subset of BBCode with DOM nodes. External images are fetch
 
 ## Viewer windows
 
-Use the header to copy the voice server address. The header and live status footer stay visible even when a window is maximized. Drag a title bar to move a window, drag an edge or corner to resize, and double-click the title bar to maximize or restore. The windows are independent and can stay open together. Open Server Connection Info from the server row, Server Info button, or Connections menu. Its counters use the existing serverinfo query and report received traffic under In and sent traffic under Out. The public response includes only allowlisted metrics on the first row. The license label reflects the host's verified startup log and should be updated if its license changes.
+Use the header to copy the voice server address. The header and live status footer stay visible even when a window is maximized. Drag a title bar to move a window, drag an edge or corner to resize, and double-click the title bar to maximize or restore. The windows are independent and can stay open together. Open Server Connection Info from the server row, Server Info button, or Connections menu. The Community Stats button beside Close opens the same window as View → Community Stats. Its counters use the existing serverinfo query and report received traffic under In and sent traffic under Out. The public response includes only allowlisted metrics on the first row. The license label reflects the host's verified startup log and should be updated if its license changes.
 
 TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [provided forum image](https://discourse-forums-images.s3.dualstack.us-east-2.amazonaws.com/original/2X/2/269d8bb30efc4bdf5c99f1f27c2aeadc1ca2fa5d.png).
 
@@ -63,7 +65,7 @@ The service stores current-to-legacy identity links privately in /var/lib/lounge
 
 ## Live presence
 
-Visible tabs receive server-sent events at /api/channels?events=1. The browser closes the stream when hidden and reconnects on return. If streaming fails, it requests a snapshot and retries. Caddy must forward the stream without buffering. The loopback API allows up to 128 simultaneous streams and closes its shared reader shortly after the last request. The client history is available separately and is excluded from the stream.
+Visible tabs receive server-sent events at /api/channels?events=1. The browser closes the stream when hidden and reconnects on return. If streaming fails, it requests a snapshot and retries. Caddy must forward the stream without buffering. The loopback API allows up to 128 simultaneous streams and keeps one shared reader connected independently of browser traffic. The client history is available separately and is excluded from the stream.
 
 Join, departure and move notifications trigger an immediate roster update. This server does not offer an audio event subscription. While users are online and the viewer is active, one shared clientlist query checks mute, output mute and away flags about once per second. A rotating clientinfo request checks additional output-only status. A full refresh every 15 seconds reconciles metadata, connection statistics and missed events. Run curl -N 'https://thelounge.to/api/channels?events=1' to inspect the live feed.
 

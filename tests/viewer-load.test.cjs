@@ -11,15 +11,13 @@ test('the viewer requests the exact revision of every script and stylesheet',()=
  for(const [,path,version] of assets)
   assert.equal(version,createHash('sha256').update(read(path)).digest('hex').slice(0,12),path)
 })
-function menu(scripts){
+function menu(scripts,fromServer=false){
  const details={open:true},note={}
- let click,retry
- const button={closest:()=>details,addEventListener:(name,fn)=>{if(name==='click')click=fn}}
- const desktop={querySelectorAll:()=>[],querySelector:selector=>{
-  assert.equal(selector,'[data-do="community"]')
-  assert.ok(html.includes('data-do="community"'))
-  return button
- }}
+ let retry
+ const buttons=[details,null].map(parent=>({
+  closest:()=>parent,addEventListener(name,fn){if(name==='click')this.click=fn}
+ }))
+ const desktop={querySelectorAll:selector=>selector==='[data-do="community"]'?buttons:[]}
  const dialog={open:false,querySelector:()=>({replaceWith:node=>{retry=node}})}
  const elements={communityNote:note,channels:desktop,communityWindow:dialog}
  const context=vm.createContext({
@@ -28,8 +26,9 @@ function menu(scripts){
  })
  vm.runInContext(read('windows.js'),context)
  context.showWindow=win=>{win.open=true}
- click()
- assert.equal(details.open,false)
+ const button=buttons[Number(fromServer)]
+ button.click({currentTarget:button})
+ assert.equal(details.open,fromServer)
  assert.equal(dialog.open,true)
  return {note,retry}
 }
@@ -44,4 +43,11 @@ test('a missing stats script still opens a window with a recovery action',()=>{
  assert.match(note.textContent,/could not load/)
  retry.onclick()
  assert.equal(reload,true)
+})
+
+test('server info opens the same community dialog without a menu ancestor',()=>{
+ assert.match(html,/<dialog [^>]*id="serverWindow"(?:(?!<\/dialog>)[\s\S])*data-do="community"[^>]*aria-controls="communityWindow"/)
+ const calls=[]
+ menu({drawCommunity:()=>calls.push('draw'),loadClients:()=>calls.push('load')},true)
+ assert.deepEqual(calls,['draw','load'])
 })

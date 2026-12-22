@@ -6,7 +6,15 @@ const vm=require('node:vm')
 test('activity lines use server time, literal text and only the current stream',()=>{
  const elements={},sources=[]
  function element(){
-  return {children:[],append(...items){this.children.push(...items)},addEventListener(){}}
+  return {
+   children:[],get childElementCount(){return this.children.length},
+   getElementsByClassName(name){return this.children.filter(child=>child.className===name)},
+   replaceChildren(){this.children=[]},
+   append(...items){
+    for(const item of items)item.remove=()=>this.children.splice(this.children.indexOf(item),1)
+    this.children.push(...items)
+   },addEventListener(){}
+  }
  }
  class EventSource{
   constructor(){sources.push(this)}
@@ -28,7 +36,18 @@ test('activity lines use server time, literal text and only the current stream',
  sources[0].activity(input)
  const log=elements.log.children
  assert.equal(log.length,2)
- assert.equal(log[0].children[0].textContent,'<7:00:00 PM>')
+ assert.equal(log[0].children[0].textContent,'<Dec 31, 1969 · 7:00:00 PM>')
  assert.equal(log[0].children[1].text,'“<test>” connected to “Main”.')
  assert.equal(log[1].children[1].text,'“<test>” muted.')
+ const recent={data:JSON.stringify(Array.from({length:40},(_,n)=>[n,'activity '+n]))}
+ sources[1].recent(recent)
+ sources[1].recent(recent)
+ assert.equal(elements.log.childElementCount,40)
+ assert.equal(elements.log.children[0].children[1].text,'activity 0')
+ sources[1].activity(input)
+ assert.equal(elements.log.childElementCount,40)
+ assert.equal(elements.log.children[0].children[1].text,'activity 2')
+ assert.equal(elements.log.children[39].children[1].text,'“<test>” muted.')
+ context.eventLine('Refreshing')
+ assert.equal(elements.log.getElementsByClassName('serverEvent').length,40)
 })

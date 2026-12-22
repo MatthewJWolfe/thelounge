@@ -12,12 +12,25 @@ function tag(type,text){
 }
 let selected='Default',folded=new Set(),snapshot=''
 const pane=$('channels')
-function eventLine(message,when=new Date()){
+const logDate=new Intl.DateTimeFormat('en-US',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric'})
+function eventLine(message,when){
  const log=$('log'),line=tag('div','')
- line.append(tag('time','<'+toronto.format(when)+'>'),document.createTextNode(message))
+ const date=when||new Date(),day=logDate.format(date)
+ const label=(day===logDate.format(new Date())?'':day+' · ')+toronto.format(date)
+ const stamp=tag('time','<'+label+'>')
+ stamp.dateTime=date.toISOString()
+ line.className=when?'serverEvent':'viewerNotice'
+ line.append(stamp,document.createTextNode(message))
  log.append(line)
- if(log.children.length>40)log.firstChild.remove()
+ const rows=log.getElementsByClassName(line.className)
+ if(rows.length>(when?40:2))rows[0].remove()
  log.scrollTop=log.scrollHeight
+}
+function renderActivity(lines,replace){
+ const log=$('log')
+ if(replace)log.replaceChildren()
+ for(const [seconds,message] of lines)eventLine(message,new Date(seconds*1000))
+ if(!log.childElementCount)eventLine('Waiting for server activity…')
 }
 function ico(name){
  const icon=tag('span','')
@@ -166,7 +179,7 @@ pane.addEventListener('click',async e=>{
   case 'expand':folded.clear();render();break
   case 'collapse':for(const t of document.querySelectorAll('.toggle[aria-expanded="true"]'))t.click();break
   case 'root':$('search').value='';$('occupied').checked=false;folded.clear();render();break
-  case 'activity':$('bottom').hidden=!$('bottom').hidden;break
+  case 'activity':$('bottom').hidden=!$('bottom').hidden;$('log').scrollTop=$('log').scrollHeight;break
   case 'clear':$('log').replaceChildren();break
   case 'latest':$('log').scrollTop=$('log').scrollHeight;break
   case 'jump':$('search').value='';$('occupied').checked=false;folded.clear();render();$('rooms').querySelector('.selected')?.scrollIntoView({block:'nearest'});break
@@ -178,7 +191,6 @@ pane.addEventListener('click',async e=>{
 let feed=null,retryTimer,watchdog,revision=0
 function display(nextData){
   revision++
-  const initial=data===null
   data=nextData
   const total=data.reduce((n,row)=>n+row.users.length,0)
   $('total').textContent=total
@@ -189,10 +201,6 @@ function display(nextData){
   stamp=performance.now()
   updateUser();updateServer();refreshProfile();window.drawActivity?.()
   const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges,d.profile])]))
-  if(initial){
-   eventLine('Connected to The Lounge.')
-   eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')
-  }
   if(snapshot!==next){snapshot=next;render()}
 }
 
@@ -217,7 +225,17 @@ async function refresh(){
   const res=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(14000)})
   if(!res.ok)throw Error()
   const rows=await res.json()
-  if(revision===before)display(rows)
+  if(revision!==before)return
+  display(rows)
+  if(!feed){
+   const seen=revision
+   try{
+    const response=await fetch(endpoint+'?activity=1',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(4000)})
+    if(!response.ok)return
+    const lines=await response.json()
+    if(revision===seen&&!feed)renderActivity(lines,true)
+   }catch{} // Roster updates still work when the activity request fails.
+  }
  }catch{
   if(revision===before)unavailable()
  }finally{busy=false}
@@ -254,11 +272,11 @@ function startLive(){
    window.loadClients?.()
   }catch{retry()}
  }
- source.addEventListener('activity',e=>{
-  if(feed!==source)return
-  const lines=JSON.parse(e.data)
-  for(const [seconds,message] of lines)eventLine(message,new Date(seconds*1000))
- })
+ for(const kind of ['recent','activity']){
+  source.addEventListener(kind,e=>{
+   if(feed===source)renderActivity(JSON.parse(e.data),kind==='recent')
+  })
+ }
  source.onerror=()=>{if(feed===source)retry()}
  source.addEventListener('unavailable',()=>{
   if(feed!==source)return

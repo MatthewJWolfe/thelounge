@@ -106,10 +106,10 @@ document.addEventListener('keydown',e=>{
 })
 
 // Open the dialog independently of the channel tree and history scripts.
-const statsButton=desktop.querySelector('[data-do="community"]')
-statsButton?.addEventListener('click',()=>{
+function openCommunity(event){
  const dialog=document.getElementById('communityWindow')
- statsButton.closest('details').open=false
+ const menu=event.currentTarget.closest('details')
+ if(menu)menu.open=false
  showWindow(dialog)
  try{
   drawCommunity()
@@ -122,4 +122,7 @@ statsButton?.addEventListener('click',()=>{
   document.getElementById('communityNote').textContent='Community Stats could not load. Reload the viewer to try again.'
   dialog.querySelector('.communityFoot button').replaceWith(retry)
  }
-})
+}
+for(const button of desktop.querySelectorAll('[data-do="community"]')){
+ button.addEventListener('click',openCommunity)
+}
