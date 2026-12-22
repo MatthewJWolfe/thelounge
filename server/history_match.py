@@ -2,7 +2,7 @@
 import base64
 import hashlib
 import json
-import time
+from join_events import watch
 from history import ARCHIVE, LINKS
 
 
@@ -57,15 +57,7 @@ def main():
     archive=set(json.loads(ARCHIVE.read_text()))
     links=json.loads(LINKS.read_text()) if LINKS.exists() else {}
     checked=set()
-    query.connect()
-    try:
-        scan(query.run,archive,links,checked)
-        print('History scan complete:',len(links),'matched out of',len(archive),flush=True)
-        while True:
-            time.sleep(15)
-            scan(query.run,archive,links,checked)
-    finally:
-        query.ssh.close()
+    watch(query,lambda: scan(query.run,archive,links,checked))
 
 
 if __name__=='__main__':

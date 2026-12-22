@@ -51,6 +51,8 @@ Keep exports outside the repository and web root. Run server/import_history.py f
 
 ### Automatic history matching
 
-The independent lounge-history.service checks online voice clients every 15 seconds, including guests. It uses the existing local query adapter and only requests clientlist -uid and clientinfo. It verifies that the live identity and database ID agree with the public key before linking an archived identity. Clients must use their original identity and be connected during a check. Nicknames never determine matches.
+The history and role services each subscribe to TeamSpeak server events on their own local SSH session. They check connected users once after subscribing and again on voice joins, including guests. ServerQuery joins and disconnects do not trigger checks. A whoami command keeps each idle session open every four minutes. If the connection fails, systemd restarts the affected listener and the initial check covers users still online. The web viewer keeps its separate refresh interval.
+
+The role service override loads the existing host-private match.scan(seen) policy. The independent lounge-history.service uses clientlist -uid and clientinfo to check identities. It verifies that the live identity and database ID agree with the public key before linking an archived identity. Clients must use their original identity and be connected during a check. Nicknames never determine matches.
 
 The service stores current-to-legacy identity links privately in /var/lib/lounge-history/links.json. Back up that file with legacy.json and totals.json. Restart lounge-history.service after replacing the archive. Its links survive server restarts and changes to local numeric client IDs. The public viewer merges the statistics when it reads the data and never receives the identity keys. Permission restoration runs independently, with its own roster and state. The history service does not assign groups or change TeamSpeak counters.

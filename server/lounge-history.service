@@ -8,7 +8,7 @@ WorkingDirectory=/root/ts6-roles
 Environment=PYTHONPATH=/root/ts6-roles
 ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/history_match.py
 Restart=on-failure
-RestartSec=15
+RestartSec=5
 StateDirectory=lounge-history
 StateDirectoryMode=0700
 UMask=0077
