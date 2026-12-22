@@ -5,6 +5,7 @@ import select
 import sqlite3
 import time
 
+import api
 from query_pace import paced
 from timeline import Timelines
 from activity import Activity, RecentActivity, seed_connections
@@ -89,6 +90,19 @@ class Feed:
 def signature(rows):
     return sorted((r['clid'],r['client_database_id'],r.get('session'),r['cid'],r['client_nickname'],roster.status(r),
                    r.get('client_channel_group_id',''),r.get('client_servergroups','')) for r in rows)
+
+
+def serialize_snapshot(rooms):
+    # json.dumps escapes non-ASCII characters, so each character uses one byte.
+    # Include the newline added by print in the reader's line budget.
+    line=json.dumps(rooms,separators=(',',':'))
+    if len(line)+1<=api.LIMIT:
+        return line
+    # Preserve the live viewer if optional match references outgrow the socket frame.
+    # Empty lists already take fewer bytes than null and need no substitution.
+    reduced={ref:dict(p,ranked=None) if p.get('ranked') else p
+             for ref,p in rooms[0]['profiles'].items()}
+    return json.dumps([dict(rooms[0],profiles=reduced),*rooms[1:]],separators=(',',':'))
 
 
 def serve(feed, recent=None):
@@ -181,7 +195,7 @@ def serve(feed, recent=None):
             rooms[0]['history']=history(roster.DB,clients,list_refs,timelines=timelines,profiles=profiles_by_ref)
         except (OSError,sqlite3.Error,ValueError,KeyError):
             pass
-        print(json.dumps(rooms,separators=(',',':')),flush=True)
+        print(serialize_snapshot(rooms),flush=True)
         last=state
 
 

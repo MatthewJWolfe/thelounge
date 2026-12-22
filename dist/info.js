@@ -190,14 +190,18 @@ function connectedTime(seconds){
 function profileTable(){
  const v=profileView
  if(!v?.stats)return
- const history=v.tab==='history',peers=v.tab==='peers'
+ const history=v.tab==='history',peers=v.tab==='peers',ranked=v.tab==='rankings'
  $('visitsTab').hidden=$('peersTab').hidden=!!v.stats.archiveOnly
- $('channelSummary').hidden=history
- $('profileGrid').hidden=$('resetProfileColumns').hidden=history
+ $('channelSummary').hidden=history||ranked
+ $('profileHistory').hidden=ranked||!v.entry
+ $('profileGrid').hidden=$('resetProfileColumns').hidden=history||ranked
+ $('playerPanel').hidden=$('resetPlayerColumns').hidden=!ranked
+ $('playerTab').setAttribute('aria-pressed',String(ranked))
  $('profileTimeline').hidden=!history
- $('visitsTab').setAttribute('aria-pressed',String(!history&&!peers))
+ $('visitsTab').setAttribute('aria-pressed',String(!history&&!peers&&!ranked))
  $('peersTab').setAttribute('aria-pressed',String(peers))
  $('historyTab').setAttribute('aria-pressed',String(history))
+ if(ranked){v.chart.signature=null;showPlayerRankings(v);return}
  if(history){drawTimeline(v);return}
  v.chart.signature=null
  $('profileSince').textContent=v.since
@@ -235,7 +239,7 @@ function profileTable(){
 function paintProfile(p){
  $('profileContent').hidden=false
  if(p.archiveOnly){
-  profileView.tab='history'
+  if(profileView.tab!=='rankings')profileView.tab='history'
   $('profileNotice').textContent=''
   profileTable()
   return
@@ -252,7 +256,7 @@ function paintHistory(entry){
  const fmt=n=>n?clientDate.format(n*1000)+' ET':'Unknown'
  profileView.entry=entry
  $('profileTitle').textContent='Client Stats – '+entry.nickname
- $('profileHistory').hidden=false
+ $('profileHistory').hidden=profileView.tab==='rankings'
  $('profileStatus').replaceChildren(ico(entry.online?'person active':'offline'),document.createTextNode(entry.online?'Online':'Offline'))
  $('profileCount').textContent=entry.connections.toLocaleString()
  $('profileFirst').textContent=fmt(entry.firstConnected)
@@ -297,7 +301,9 @@ async function refreshProfile(){
 function selectBreakdown(tab){
  const v=profileView
  if(!v)return
+ if(v.tab==='rankings'&&tab!=='rankings')stopPlayerRankings(v)
  v.tab=tab
+ profileWindow.querySelector('.body').scrollTop=0
  v.order='seconds'
  v.asc=false
  $('profileGrid').scrollTop=0
@@ -306,6 +312,7 @@ function selectBreakdown(tab){
 document.getElementById('visitsTab').onclick=()=>selectBreakdown('visits')
 document.getElementById('peersTab').onclick=()=>selectBreakdown('peers')
 document.getElementById('historyTab').onclick=()=>selectBreakdown('history')
+document.getElementById('playerTab').onclick=()=>selectBreakdown('rankings')
 for(const btn of profileWindow.querySelectorAll('[data-order]')){
  btn.onclick=()=>{
   const v=profileView
@@ -317,6 +324,7 @@ for(const btn of profileWindow.querySelectorAll('[data-order]')){
  }
 }
 function clearProfile(){
+ if(profileView?.player)stopPlayerRankings(profileView)
  profileView?.request?.abort()
  profileView=null
  $('profileHistory').hidden=true

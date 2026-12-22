@@ -1,4 +1,12 @@
 // Public snapshot of confirmed games. Keep the current game and match on refresh.
+async function readRankings(signal){
+ const response=await fetch('rankings/index.json',{cache:'no-cache',credentials:'omit',signal})
+ if(!response.ok)throw Error('Rankings unavailable')
+ const raw=await response.text(),{games}=JSON.parse(raw)
+ if(!Array.isArray(games)||!games.every(g=>g.game&&g.title&&g.matches?.length&&g.leaders?.length))
+  throw Error('Invalid rankings')
+ return {raw,games}
+}
 function setupRankings(){
  const dialog=$('rankingsWindow'),game=$('rankingGame'),refresh=$('rankingRefresh')
  const ladder=$('ladderGrid'),history=$('matchesGrid'),status=$('rankingStatus')
@@ -101,6 +109,7 @@ function setupRankings(){
   $('matchesRows').replaceChildren(list)
   showMatch(selected,selectedButton)
   if(!status.dataset.stale)status.textContent=leaders.length+' players  ·  '+matches.length+' confirmed match'+(matches.length===1?'':'es')
+  return selectedButton
  }
  function message(failed){
   game.disabled=true
@@ -115,24 +124,9 @@ function setupRankings(){
   const timeout=setTimeout(()=>controller.abort(),10000)
   refresh.disabled=true
   try{
-   const response=await fetch('rankings/index.json',{cache:'no-cache',credentials:'omit',signal:controller.signal})
-   if(!response.ok)throw Error('Rankings unavailable')
-   const next=await response.text()
-   if(request!==controller)return
-   if(raw===next&&!status.dataset.stale)return
-   const data=JSON.parse(next)
-   if(!Array.isArray(data.games)||!data.games.every(g=>g.game&&g.title&&g.matches?.length&&g.leaders?.length))
-    throw Error('Invalid rankings')
-   const previous=game.value
-   games=data.games
-   if(games.length){
-    game.replaceChildren(...games.map(g=>new Option(g.title,g.game)))
-    game.disabled=false
-    game.value=games.some(g=>g.game===previous)?previous:games[0].game
-   }else message(false)
-   delete status.dataset.stale
-   drawGame()
-   raw=next
+   const next=await readRankings(controller.signal)
+   if(request!==controller||raw===next.raw&&!status.dataset.stale)return
+   displaySnapshot(next,game.value)
   }catch{
    if(request!==controller)return
    status.dataset.stale='true'
@@ -157,11 +151,26 @@ function setupRankings(){
   $('commandCategory').onchange()
  }
  refresh.onclick=load
- document.querySelector('[data-do="rankings"]').onclick=event=>{
-  event.currentTarget.closest('details').open=false
+ function displaySnapshot(next,preferred){
+  games=next.games
+  if(games.length){
+   game.replaceChildren(...games.map(g=>new Option(g.title,g.game)))
+   game.disabled=false
+   game.value=games.some(g=>g.game===preferred)?preferred:games[0].game
+  }else message(false)
+  delete status.dataset.stale
+  const selected=drawGame()
+  raw=next.raw
+  return selected
+ }
+ function open(){
   showWindow(dialog)
   clearInterval(timer)
   timer=setInterval(load,15000)
+ }
+ document.querySelector('[data-do="rankings"]').onclick=event=>{
+  event.currentTarget.closest('details').open=false
+  open()
   return load()
  }
  document.addEventListener('visibilitychange',load)
@@ -170,5 +179,19 @@ function setupRankings(){
   request?.abort()
   request=null
  })
+ // Client Stats already has the exact public snapshot for this result.
+ return (snapshot,key,id)=>{
+  request?.abort()
+  request=null
+  refresh.disabled=false
+  selection=id
+  historyOpen=true
+  open()
+  const button=displaySnapshot(snapshot,key)
+  history.scrollLeft=0
+  button.scrollIntoView({block:'center',inline:'nearest'})
+  button.focus({preventScroll:true})
+  load()
+ }
 }
-setupRankings()
+const openRankedMatch=setupRankings()

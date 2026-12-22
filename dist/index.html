@@ -6,14 +6,16 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=ebff6fc8ed30">
+<link rel="stylesheet" href="viewer.css?v=d0f6feed90b0">
 <script defer src="windows.js?v=258e0575253b"></script>
-<script defer src="info.js?v=a479acc0fbad"></script>
+<script defer src="info.js?v=7cac3d9730b2"></script>
 <script defer src="site.js?v=8f12f2e6f012"></script>
 <script defer src="clients.js?v=2251f7ef88fb"></script>
 <script defer src="community.js?v=caa6be290a6b"></script>
 <script defer src="timeline.js?v=5018e6011a74"></script>
-<script defer src="rankings.js?v=2289a801d3b3"></script>
+<script defer src="rankings.js?v=7f98f6957f27"></script>
+<script defer src="elochart.js?v=52d593a841c5"></script>
+<script defer src="player.js?v=e173aef74d6c"></script>
 <script defer src="commands.js?v=6fb454f3aaca"></script>
 </head>
 <body>
@@ -96,6 +98,8 @@
 <button id="visitsTab" aria-pressed="true">Channels</button>
 <button id="peersTab" aria-pressed="false">Shared time</button>
 <button id="historyTab" aria-pressed="false" aria-controls="profileTimeline">History</button>
+<button id="playerTab" aria-pressed="false" aria-controls="playerPanel">Rankings</button>
+<button id="resetPlayerColumns" class="resetColumns" hidden disabled>Reset columns</button>
 <button id="resetProfileColumns" class="resetColumns" disabled>Reset columns</button>
 </div>
 <div class="inset" id="profileGrid">
@@ -110,6 +114,40 @@
 <div id="profileEmpty"></div>
 </div>
 <div id="profileTimeline" class="inset timeline" hidden></div>
+<div id="playerPanel" hidden>
+<div class="playerTools">
+<label for="playerGame">Game</label>
+<select id="playerGame" disabled><option value="">Loading games…</option></select>
+<button id="playerRefresh" aria-label="Refresh player rankings" title="Refresh player rankings"><span class="ico sync"></span></button>
+</div>
+<div class="inset" id="playerOverview">
+<div id="playerSummary" hidden>
+<div><span id="playerRatingLabel">Current Elo</span><b id="playerRating"></b></div>
+<div>Rank<b id="playerRank"></b></div>
+<div>Peak Elo<b id="playerPeak"></b></div>
+<div>Wins / Losses / Draws<b id="playerRecord"></b></div>
+</div>
+<div id="playerGraph" hidden aria-label="Elo over time"></div>
+<div id="playerEmpty" role="status">
+<b id="playerMessage">Loading rankings…</b>
+<p id="playerExplanation"></p>
+</div>
+</div>
+<div class="playerMatchBar">
+<b>Match history</b>
+<span id="playerPick" aria-live="polite"></span>
+<button id="playerOpen" aria-controls="rankingsWindow" aria-haspopup="dialog" disabled>View match</button>
+</div>
+<div class="inset rankingGrid" id="playerGrid">
+<table aria-label="Player match history"><thead><tr>
+<th scope="col" data-min-width="46">Match</th><th scope="col">Date (Toronto)</th>
+<th scope="col" data-min-width="45">Team</th><th scope="col" data-min-width="48">Score</th>
+<th scope="col" data-min-width="52">Result</th><th scope="col" data-min-width="45">Elo</th>
+<th scope="col" data-min-width="46">Change</th>
+</tr></thead><tbody id="playerRows"></tbody></table>
+<div id="playerNoRows">No recorded matches</div>
+</div>
+</div>
 <div id="profileHint"></div>
 </div>
 <div class="profileFoot"><span id="profileSince"></span><button class="close" data-win="close">Close</button></div>

@@ -465,3 +465,64 @@ summary::-webkit-details-marker{display:none}
 #rankingStatus{flex:1;box-shadow:inset 1px 1px #888,1px 1px white;padding:4px 6px}
 @container(max-width:565px){#matchTeams{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:355px){#channels #rankingsWindow .profileTabs button{padding-inline:6px}}
+
+/* Client Stats > Rankings */
+#profileWindow #profileContent:has(#playerPanel:not([hidden])){min-height:350px}
+#playerPanel{display:flex;flex-direction:column;flex:1;min-height:0;font-variant-numeric:tabular-nums}
+.playerTools,.playerMatchBar{display:flex;align-items:center;gap:7px;flex:none}
+.playerTools{padding:8px 0 7px}
+#playerGame{min-width:0;flex:1;height:25px;border:0;border-radius:0;box-shadow:var(--sunken);background:white;color:black;font:inherit;padding:3px 6px}
+#playerGame:disabled{color:#555;opacity:1}
+#channels :is(#playerRefresh,#playerOpen){box-shadow:var(--raised);padding:5px 8px;background:var(--face);flex:none}
+#channels :is(#playerRefresh,#playerOpen):active{box-shadow:var(--sunken)}
+#channels #playerRefresh:disabled .ico{opacity:.45}
+#channels #playerOpen{margin-left:auto;padding:4px 10px}
+#channels #playerOpen:disabled{color:#777;text-shadow:1px 1px white;cursor:default}
+#playerOverview{display:flex;flex-direction:column;padding:3px;flex:1.4 0 169px;max-height:285px;min-height:0}
+#playerSummary{display:flex;flex:none;padding:6px 0;background:#f0f3f6;box-shadow:inset 0 -1px #c6d1dd;font-size:11px;color:#354354}
+#playerSummary>div{text-align:center;flex:1;padding:0 4px;white-space:nowrap}
+#playerSummary>div+div{border-left:1px solid #c6d1dd}
+#playerSummary>div:last-child{flex:1.6}
+#playerSummary b{display:block;font-size:14px;line-height:1.35;color:var(--ink)}
+#playerGraph{flex:1;min-height:0;position:relative}
+#playerGraph svg{position:absolute;inset:0}
+#playerGraph svg:focus-visible{outline:1px dotted #16233b;outline-offset:-2px}
+#playerEmpty{margin:auto;padding:10px;text-align:center;max-width:335px}
+#playerEmpty b{color:var(--ink);font-size:14px}
+#playerExplanation{line-height:1.5;margin:6px auto 0}
+.playerMatchBar{padding:6px 0;flex-wrap:wrap}
+#playerPick{font-size:11px}
+#playerGrid{position:relative;padding:2px;flex:1 0 84px}
+#playerGrid table:not([style*="width"]){min-width:454px}
+#playerGrid :is(th,td){padding:5px 6px;white-space:nowrap}
+#playerGrid :is(th,td):nth-child(-n+5){text-align:left}
+#playerGrid th:first-child{width:54px}
+#playerGrid th:nth-child(3){width:46px}
+#playerGrid th:nth-child(4){width:51px}
+#playerGrid th:nth-child(5){width:53px}
+#playerGrid th:nth-child(6){width:47px}
+#playerGrid th:last-child{width:62px}
+#playerRows tr{cursor:pointer}
+#channels #playerRows button{color:#123f78;text-decoration:underline}
+#playerRows tr:has([aria-pressed=true]){background:#0a246a;color:white}
+#channels #playerRows button[aria-pressed=true]{color:white;outline-color:white}
+#playerNoRows{text-align:center;color:#555;padding:12px;position:sticky;left:2px}
+@container(max-width:440px){
+ #channels #profileWindow .profileTabs button{padding-inline:7px}
+}
+@container(max-width:390px){
+ #profileWindow .profileTabs{flex-wrap:wrap}
+ #profileWindow .profileTabs .resetColumns{order:-1;margin-left:auto;margin-right:0;white-space:nowrap}
+ #profileWindow .profileTabs:after{content:'';order:-1;flex-basis:100%}
+ #playerSummary>div{padding:0 2px}
+ #playerSummary>div:last-child{white-space:normal}
+ .playerMatchBar{gap:4px}
+ #playerPick{order:1;flex-basis:100%}
+ #profileWindow #profileContent:has(#playerPanel:not([hidden])){min-height:421px}
+}
+@container(max-width:310px){
+ #channels #profileWindow .profileTabs button{padding-inline:4px;font-size:11px}
+ #playerSummary{font-size:10px}
+ #playerSummary b{font-size:12px}
+ #playerOverview{flex-basis:188px}
+}

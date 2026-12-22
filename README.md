@@ -206,3 +206,11 @@ systemctl enable --now lounge-rankings.path lounge-rankings.timer lounge-ranking
 ```
 
 The oneshot service exits after publishing. Check `systemctl is-active lounge-rankings.path lounge-rankings.timer` and `systemctl show -p Result lounge-rankings.service`. After restoring a backup, remove `/run/lounge-rankings/published` and run `systemctl start lounge-rankings.service` to force a rebuild. Keep the generated file out of source control.
+
+### Client Stats → Rankings
+
+Open Client Stats from a live connection or from Client List, including offline players. The Rankings tab starts on the player's most recently played game. Each game shows current Elo, rank, peak including the starting rating, wins, losses, draws and every confirmed match. A player with no confirmed games starts unranked at 1,000 Elo. The graph uses Toronto timestamps and plots the starting rating followed by the rating after each result. Click a point, use arrow keys or select a history row. **View match** opens that result in the server Rankings window with both rosters and individual rating changes. Scores always show Team A first.
+
+The existing reader joins the current TeamSpeak identity to confirmed roster slots locally. The selected profile contains numeric match IDs, team and position, plus the total number of confirmed matches across all games. The viewer combines those slots with the public results and waits for the snapshots to agree. Nickname changes and duplicate display names do not affect the join. Archive-only profiles have no current matches until a returning identity is verified. Anyone with the viewer URL can see a player's confirmed history, including historical nicknames via match details. TeamSpeak identity keys and pending proposals remain private.
+
+The reader caches the read-only lookup until SQLite file metadata changes. A database error leaves other client stats available. If match references exceed the reader's 4 MiB message budget, the reader temporarily omits those histories to protect the live feed. Deploy the reader and viewer files together, including `server/player_rankings.py`, and recycle the active viewer reader to load them. TeamSpeak and the bot keep running. Run `python3 -B -m unittest discover -s server` and `node --test tests/*.cjs` to verify the lookup, graph and client selection.

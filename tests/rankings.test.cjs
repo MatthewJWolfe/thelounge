@@ -6,9 +6,10 @@ const {execFileSync}=require('node:child_process')
 const read=file=>fs.readFileSync(__dirname+'/../dist/'+file,'utf8')
 
 // Exercise the viewer against real exporter output, entirely in a temporary directory.
-const results=JSON.parse(execFileSync('python3',['-B','-c',`
+const {results,clients}=JSON.parse(execFileSync('python3',['-B','-c',`
 from test_rankings import PublicRankings
 from rankings import export
+import json,player_rankings
 case=PublicRankings()
 try:
     case.setUp()
@@ -18,7 +19,11 @@ try:
     case.record(3, 'CS2', 'B', played=1735696800)
     case.db.commit()
     export(case.source,case.target)
-    print(case.target.read_text())
+    player_rankings.SOURCE=case.source
+    clients={'one':{},'two':{},'new':{}}
+    player_rankings.attach(clients,[('PRIVATE-A-0',{'profile':'one'}),('PRIVATE-B-0',{'profile':'two'}),
+                                    ('PRIVATE-unranked',{'profile':'new'})])
+    print(json.dumps(dict(results=json.loads(case.target.read_text()),clients=clients)))
 finally:
     case.doCleanups()
 `],{cwd:__dirname+'/../server',encoding:'utf8'}))
@@ -37,7 +42,7 @@ function viewer(data){
    },
    setAttribute(k,v){this.attrs[k]=v},
    addEventListener(k,fn){this[k]=fn},
-   closest:()=>menu,
+   closest:()=>menu,focus(){},scrollIntoView(){},querySelectorAll(){return []},
    click(){return this.onclick({currentTarget:this})}
   }
  }
@@ -45,7 +50,7 @@ function viewer(data){
   if(!nodes.has(id))nodes.set(id,tag(id))
   return nodes.get(id)
  }
- const document={hidden:false,querySelector:get,createDocumentFragment:()=>tag('fragment'),
+ const document={hidden:false,getElementById:get,querySelector:get,createDocumentFragment:()=>tag('fragment'),
   addEventListener(k,fn){this[k]=fn}}
  const state={data}
  const env=vm.createContext({document,tag,$:get,showWindow:w=>{w.open=true},AbortController,
@@ -58,7 +63,7 @@ function viewer(data){
   }
  })
  vm.runInContext(read('rankings.js'),env)
- return {get,menu,columns,requests,state,document,open:()=>get('[data-do="rankings"]').click(),
+ return {env,get,menu,columns,requests,state,document,open:()=>get('[data-do="rankings"]').click(),
   rows:id=>get(id).children,first:id=>get(id).children[0].children.map(cell=>cell.textContent)}
 }
 
@@ -134,4 +139,112 @@ test('empty, failed, recovered and stale snapshots stay distinct and refresh onl
  document.hidden=false
  await document.visibilitychange()
  assert.equal(requests.length,4)
+})
+
+function client(stats=clients.one){
+ const ui=viewer(results)
+ const {env,get,state}=ui
+ env.drawTimeline=()=>{}
+ env.drawEloChart=(root,matches,id,pick)=>{
+  const chart={matches,id,pick,select(n){this.id=n},destroy(){this.closed=true}}
+  state.chart=chart
+  return chart
+ }
+ vm.runInContext(read('info.js'),env)
+ vm.runInContext(read('player.js'),env)
+ env.v={entry:{nickname:'Same'},ref:'session1',stats,tab:'history',chart:{}}
+ vm.runInContext('profileView=v',env)
+ ui.start=async()=>{
+  get('playerTab').click()
+  await new Promise(resolve=>setImmediate(resolve))
+ }
+ return ui
+}
+
+test('Client Stats matches the correct roster slot through renamed and identical nicknames',async()=>{
+ assert.match(read('index.html'),/id="playerTab"[^>]+aria-controls="playerPanel">Rankings/)
+ const {get,state,rows,first,columns,start,env}=client()
+ const duplicate=JSON.parse(JSON.stringify(results))
+ for(const g of duplicate.games)for(const m of g.matches){
+  for(const team of m.teams)for(const player of team)player.nickname=m.id===1?'Old':'Same'
+ }
+ state.data=duplicate
+ await start()
+ assert.equal(columns.at(-1),'playerMatchColumns')
+ assert.equal(get('playerPanel').hidden,false)
+ assert.equal(get('profileHistory').hidden,true)
+ assert.equal(get('playerRating').textContent,'999')
+ assert.equal(get('playerPeak').textContent,'1,016')
+ assert.equal(get('playerRank').textContent,'#3')
+ assert.equal(get('playerRecord').textContent,'1 / 1 / 0')
+ assert.deepEqual(first('playerRows').slice(2),['A','—','Loss','999','-17'])
+ assert.match(first('playerRows')[1],/Dec.*31.*2024.*21:00/)
+ const chart=state.chart
+ assert.deepEqual(Array.from(chart.matches,m=>m.id),[1,3])
+ assert.equal(chart.id,3)
+ chart.pick(1)
+ assert.match(get('playerPick').textContent,/#1.*1000 → 1016.*Captain/)
+ get('playerOpen').click()
+ assert.equal(get('rankingsWindow').open,true)
+ assert.equal(get('matchesGrid').hidden,false)
+ assert.match(get('matchLabel').textContent,/#1.*13-9/)
+ rows('playerRows')[0].onclick()
+ assert.equal(chart.id,3)
+ get('playerGame').value='rocket league'
+ get('playerGame').onchange()
+ assert.equal(chart.closed,true)
+ assert.equal(get('playerRating').textContent,'1,000')
+ assert.deepEqual(first('playerRows').slice(2),['A','2-2','Draw','1000','0'])
+ env.profileTable()
+ assert.equal(state.chart.id,2)
+ get('historyTab').click()
+ assert.equal(state.chart.closed,true)
+ assert.equal(get('profileHistory').hidden,false)
+ assert.equal(get('playerPanel').hidden,true)
+ assert.equal(rows('playerRows').length,0)
+})
+
+test('the other team gets its own wins and Elo, and unranked profiles never inherit rows',async()=>{
+ const {get,env,rows,start}=client(clients.two)
+ await start()
+ assert.equal(get('playerRating').textContent,'1,001')
+ assert.equal(get('playerRank').textContent,'#1')
+ assert.equal(rows('playerRows')[0].children[4].textContent,'Win')
+ env.v.stats=clients.new
+ await env.showPlayerRankings(env.v)
+ assert.equal(rows('playerRows').length,0)
+ assert.equal(get('playerRank').textContent,'Unranked')
+ assert.equal(get('playerGraph').hidden,true)
+ assert.equal(get('playerOpen').disabled,true)
+})
+
+test('an empty ladder, a busy database and unsynchronized snapshots are distinct',async()=>{
+ const {get,env,requests,rows,start}=client({ranked:[],rankedCount:0,archiveOnly:true})
+ await start()
+ env.paintProfile(env.v.stats)
+ assert.equal(get('playerTab').attrs['aria-pressed'],'true')
+ assert.equal(get('playerMessage').textContent,'No confirmed matches yet')
+ assert.equal(requests.length,0)
+ env.v.stats={ranked:null,rankedCount:null}
+ await env.showPlayerRankings(env.v)
+ assert.match(get('playerMessage').textContent,/unavailable/)
+ env.v.stats={...clients.one,rankedCount:4}
+ await env.showPlayerRankings(env.v)
+ assert.match(get('playerMessage').textContent,/Updating/)
+ assert.equal(rows('playerRows').length,0)
+ env.v.stats=clients.one
+ await env.showPlayerRankings(env.v)
+ assert.equal(rows('playerRows').length,2)
+})
+
+test('leaving a client during a delayed rankings request discards its response',async()=>{
+ const {env,rows,get}=client()
+ let finish
+ env.fetch=()=>new Promise(resolve=>{finish=resolve})
+ get('playerTab').click()
+ env.clearProfile()
+ finish({ok:true,text:async()=>JSON.stringify(results)})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(rows('playerRows').length,0)
+ assert.equal(get('playerGraph').hidden,true)
 })

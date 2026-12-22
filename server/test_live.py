@@ -1,7 +1,7 @@
 import json
 import unittest
 from api import split_snapshot
-from live import changed,Feed,signature,serve
+from live import changed,Feed,signature,serve,serialize_snapshot
 from unittest.mock import patch
 
 class LiveTest(unittest.TestCase):
@@ -23,6 +23,24 @@ class LiveTest(unittest.TestCase):
         self.assertNotIn(b'private',h)
         self.assertIn('ref',profiles)
         self.assertEqual(json.loads(h),[dict(nickname='offline')])
+
+    def test_ranked_references_respect_snapshot_newline_budget(self):
+        player=dict(ranked=[[9,1,0],[10,0,2]],rankedCount=2,timeline={'days':[]})
+        profiles=dict(live=player,offline=player,unranked=dict(ranked=[],rankedCount=2))
+        rooms=[dict(name='Café',profiles=profiles,history=[{'profile':'offline'}],
+                    activity=[[1,'connected']]),dict(name='Lobby')]
+        original=json.dumps(rooms,separators=(',',':'))
+        size=len(original.encode())+1
+        with patch('api.LIMIT',size):
+            self.assertEqual(serialize_snapshot(rooms),original)
+        with patch('api.LIMIT',size-1):
+            line=serialize_snapshot(rooms)
+            self.assertLessEqual(len(line.encode())+1,size-1)
+            expected=json.loads(original)
+            for ref in ('live','offline'):
+                expected[0]['profiles'][ref]['ranked']=None
+            self.assertEqual(json.loads(line),expected)
+        self.assertEqual(serialize_snapshot(rooms),original)
 
     def test_interleaved(self):
         class Wire:

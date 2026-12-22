@@ -138,4 +138,8 @@ def combined(rows,events,live,list_refs=None,*,timelines=None,profiles=None,now=
         except (OSError,ValueError,KeyError,TypeError,OverflowError):
             # Keep the existing roster and lifetime statistics available.
             pass
+    if profiles is not None:
+        # The viewer reader is the only history consumer that needs match references.
+        from player_rankings import attach
+        attach(profiles,pairs)
     return merge(pairs,archive,links)

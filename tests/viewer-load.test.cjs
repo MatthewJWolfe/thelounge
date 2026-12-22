@@ -7,7 +7,7 @@ const read=name=>fs.readFileSync(__dirname+'/../dist/'+name,'utf8')
 const html=read('index.html')
 test('the viewer requests the exact revision of every script and stylesheet',()=>{
  const assets=[...html.matchAll(/(?:src|href)="([^"?]+\.(?:js|css))(?:\?v=([^"]+))?"/g)]
- assert.equal(assets.length,10)
+ assert.equal(assets.length,12)
  for(const [,path,version] of assets)
   assert.equal(version,createHash('sha256').update(read(path)).digest('hex').slice(0,12),path)
 })
