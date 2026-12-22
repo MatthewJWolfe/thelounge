@@ -2,6 +2,13 @@ const communityWindow=$('communityWindow')
 const statsDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric'})
 const statsYear=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric'})
 const statsNumber=n=>n.toLocaleString('en-CA')
+function recordedTime(seconds){
+ if(seconds==null)return '—'
+ const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60
+ if(!hours&&!minutes)return seconds+'s'
+ return (hours?statsNumber(hours)+'h ':'')+minutes+'m'
+}
+
 function communityTotals(entries,now){
  const years=new Map()
  let connections=0,measured=0,seconds=0,first=null,week=0,month=0
@@ -69,9 +76,9 @@ function drawLeaders(){
   status.title=c.online?'Online':'Offline'
   name.append(status,document.createTextNode(c.nickname))
   name.title=c.nickname
-  const value=tag('td',metric==='seconds'?connectedTime(c.seconds):
+  const value=tag('td',metric==='seconds'?recordedTime(c.seconds):
    metric==='firstConnected'?statsDate.format(c.firstConnected*1000):statsNumber(c.connections))
-  if(metric==='seconds')value.title=value.textContent+' · '+statsNumber(c.measured)+' of '+statsNumber(c.connections)+' sessions timed'
+  if(metric==='seconds')value.title=statsNumber(c.measured)+' of '+statsNumber(c.connections)+' sessions timed'
   row.append(tag('td',i+1),name,value)
   fragment.append(row)
  })
@@ -94,10 +101,10 @@ function drawCommunity(failed=false){
  $('communityMonth').textContent=clients?statsNumber(month):'—'
  $('communityClients').textContent=clients?statsNumber(clients.length):'—'
  $('communityConnections').textContent=clients?statsNumber(connections):'—'
- $('communityTime').textContent=measured?connectedTime(seconds):'—'
+ $('communityTime').textContent=recordedTime(measured?seconds:null)
  $('communityFirst').textContent=first?statsDate.format(first*1000):'—'
  $('communityNote').textContent=!clients?(failed?'History unavailable. Retrying shortly.':'Loading community history…'):
-  !connections?'No connections recorded.':'Connected time covers '+statsNumber(measured)+' of '+statsNumber(connections)+' connections across both servers.'
+  !connections?'No connections recorded.':'Recorded time covers '+statsNumber(measured)+' of '+statsNumber(connections)+' connections across both servers.'
  drawYears(years)
  drawLeaders()
 }

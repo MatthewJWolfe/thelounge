@@ -199,12 +199,11 @@ summary::-webkit-details-marker{display:none}
 #channels #clientRefresh{box-shadow:var(--raised);padding:5px 9px}
 #clientRefresh:disabled{opacity:.55}
 #channels #clientWindow .clientGrid{padding:2px;min-height:60px;flex:auto}
-#clientWindow table{border-spacing:0;table-layout:fixed;width:max(100%,920px);font:inherit;font-variant-numeric:tabular-nums}
+#clientWindow table{border-spacing:0;table-layout:fixed;width:max(100%,865px);font:inherit;font-variant-numeric:tabular-nums}
 #clientWindow thead{position:sticky;top:-2px;z-index:1;background:var(--face)}
 #clientWindow th{padding:0;text-align:left;position:relative}
-#clientWindow th:nth-child(1){width:20%}
-#clientWindow th:nth-child(2){width:16%}
-#clientWindow th:nth-child(5){width:21%}
+#clientWindow th:nth-child(1){width:23%}
+#clientWindow th:nth-child(2),#clientWindow th:nth-child(5){width:17%}
 #clientWindow th:nth-child(3){width:21%}
 #clientWindow th:nth-child(4){width:22%}
 .popup .columnGrip{position:absolute;top:0;bottom:0;right:-4px;width:10px;z-index:2;cursor:col-resize;touch-action:none;user-select:none}
@@ -243,10 +242,10 @@ summary::-webkit-details-marker{display:none}
 #communityHistory{min-height:310px}
 #communityHint,#communitySince{font-size:11px;color:#303030}
 #communitySince{margin-top:-4px}
-.communitySummary{display:grid;gap:10px;grid-template-columns:minmax(0,45fr) minmax(0,55fr)}
+.communitySummary{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #communityWindow fieldset{border:2px groove #fff;margin:0;padding:7px 10px 10px;min-width:0}
 #communityWindow legend{padding:0 4px}
-#communityWindow dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px;margin:0}
+#communityWindow dl{display:grid;grid-template-columns:1fr auto;gap:5px;margin:0}
 #communityWindow dd{margin:0;color:#16233b;font-weight:600}
 #communityWindow #communityChart{flex:1;min-height:145px;display:flex;flex-direction:column}
 #communityChart .inset{flex:1;display:flex;min-height:95px;padding:5px 9px}
@@ -264,13 +263,13 @@ summary::-webkit-details-marker{display:none}
 .communityRank,.communityFoot{display:flex;align-items:center;gap:7px}
 #communitySort{font:inherit;background:white;color:black;box-shadow:var(--sunken);padding:3px 6px;height:24px;border:0;min-width:165px}
 #communityWindow .communityTable{padding:2px;flex:none}
-#communityWindow table{border-spacing:0;table-layout:fixed;width:max(100%,315px)}
+#communityWindow table{border-spacing:0;table-layout:fixed;width:max(100%,245px)}
 #communityWindow th{position:relative;background:var(--face);box-shadow:var(--raised);font-style:normal;text-align:left}
 #communityWindow :is(td,th){height:23px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 #communityWindow thead th{overflow:visible}
 #communityWindow th>span:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #communityWindow :is(td,th):first-child{width:48px;text-align:center}
-#communityWindow :is(td,th):last-child{width:187px;text-align:right}
+#communityWindow :is(td,th):last-child{width:145px;text-align:right}
 #communityWindow td{border-right:1px solid #eee;border-bottom:1px solid #eee}
 #communityWindow tbody tr:hover{background:#e6f0fa}
 #communityWindow td .ico{vertical-align:middle;margin-right:7px}
@@ -281,7 +280,7 @@ summary::-webkit-details-marker{display:none}
 #channels .communityFoot button:active{box-shadow:var(--sunken)}
 @container (max-width:455px){
  .communitySummary{grid-template-columns:1fr;gap:5px}
- #communityWindow :is(th,td):last-child{width:171px}
+ #communityWindow :is(th,td):last-child{width:125px}
  #communityWindow :is(th,td){padding-inline:4px}
  #communityWindow :is(th,td):first-child{width:37px}
 }
@@ -305,12 +304,12 @@ summary::-webkit-details-marker{display:none}
 #channels .profileTabs button{box-shadow:var(--raised);padding:4px 12px 5px;border-radius:3px 3px 0 0}
 #channels .profileTabs button[aria-pressed=true]{z-index:1;padding-top:6px;background:#fff;box-shadow:inset 1px 1px #fff,inset -1px 0 #777;border-top:2px solid var(--accent);margin-bottom:-2px}
 #profileGrid{flex:auto;min-height:92px;padding:2px}
-#profileGrid table{border-spacing:0;table-layout:fixed;font:inherit;width:max(100%,340px)}
+#profileGrid table{border-spacing:0;table-layout:fixed;font:inherit;width:max(100%,245px)}
 #profileGrid thead{position:sticky;top:-2px;z-index:1}
 #profileGrid th{position:relative;background:var(--face);box-shadow:var(--raised);padding:0}
 #profileGrid :is(td,th):first-child{text-align:left;white-space:nowrap}
 #profileGrid th:nth-child(2):not(:last-child){width:65px}
-#profileGrid th:last-child{width:180px}
+#profileGrid th:last-child{width:106px}
 #channels #profileGrid button{width:100%;padding:5px 7px;justify-content:flex-end}
 #channels #profileGrid th:first-child button{justify-content:flex-start}
 #profileGrid td{padding:4px 8px;border-bottom:1px solid #ededed;border-right:1px solid #eee;overflow:hidden;text-overflow:ellipsis}
@@ -351,9 +350,7 @@ summary::-webkit-details-marker{display:none}
 .historyGrid{position:absolute;inset:0;pointer-events:none;border-left:1px solid #898989}
 .historyGrid div{position:absolute;width:100%;height:1px;background:#dde1e7}
 .historyGrid div:first-child{background:#898989}
-.timeline .historyPlot.timeAxis{margin-left:65px}
-#communityTimeline .historyPlot.timeAxis{margin-left:65px}
-.historyGrid span{white-space:nowrap;position:absolute;right:100%;padding-right:5px;transform:translateY(-50%);font-size:11px;color:#444}
+.historyGrid span{position:absolute;right:100%;padding-right:5px;transform:translateY(-50%);font-size:11px;color:#444}
 #channels .historyPlot button{position:relative;flex:1;justify-content:center;align-items:flex-end;height:100%}
 #channels .historyPlot button[aria-pressed=true]{background:#d04a0210}
 .historyColumn{background:var(--ink);width:62%;max-width:60px}

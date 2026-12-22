@@ -38,21 +38,18 @@ function dateLabel(iso,period,axis=false){
  return m+' '+day+', '+year
 }
 function graphScale(max,metric){
- const unit=metric!==2?1:max>=172800?86400:max>=7200?3600:60
- const suffix=unit===86400?'day':unit===3600?'hour':'min'
+ const unit=metric!==2?1:max>=7200?3600:max>=120?60:1
+ const suffix=metric!==2?'':unit===3600?'h':unit===60?'m':'s'
  const raw=Math.max(1,max/unit/4),power=10**Math.floor(Math.log10(raw))
  const step=[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=raw&&Number.isInteger(n))
  const ticks=Math.max(1,Math.ceil(max/(unit*step)))
- function label(n){
-  const value=n*step
-  return value.toLocaleString()+(metric===2?' '+suffix+(value===1?'':'s'):'')
- }
- return {ticks,top:ticks*step*unit,label}
+ return {ticks,top:ticks*step*unit,label:n=>(n*step).toLocaleString()+suffix}
 }
 function historyValue(n,metric){
  if(metric===3)return n.toLocaleString()+(n===1?' unique user':' unique users')
  if(metric===1)return n.toLocaleString()+(n===1?' connection':' connections')
- return connectedTime(n)
+ const h=Math.floor(n/3600),m=Math.floor(n/60)%60,s=n%60
+ return [h?h.toLocaleString()+'h':'',m?m+'m':'',s||!n?s+'s':''].filter(Boolean).join(' ')
 }
 function drawTimeline(view){
  const source=view.stats.timeline,c=view.chart
@@ -64,7 +61,6 @@ function drawTimeline(view){
  el('Time').setAttribute('aria-pressed',String(metric===2))
  el('Users').setAttribute('aria-pressed',String(metric===3))
  const plot=el('Plot')
- plot.classList.toggle('timeAxis',metric===2)
  const signature=JSON.stringify([source,view.loading,period,metric,c.offset])
  if(c.signature===signature)return
  c.signature=signature
