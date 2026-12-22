@@ -138,8 +138,8 @@ pane.addEventListener('click',async e=>{
  if(!action)return
  switch(action){
   case 'server':updateServer();showWindow($('serverWindow'));break
-  case 'address':case 'bookmark':{
-   const value=action==='address'?'thelounge.to':'https://ts.thelounge.to/#channels'
+  case 'bookmark':{
+   const value='https://ts.thelounge.to/'
    try{await navigator.clipboard.writeText(value);eventLine('Copied '+value)}
    catch{window.prompt('Copy',value)}
    break
@@ -193,19 +193,6 @@ async function refresh(){
   $('update').textContent='Live viewer unavailable. Retrying shortly.'
  }finally{busy=false}
 }
-function route(){
- const viewing=location.hash==='#channels'
- $('channels').hidden=!viewing
- if(!viewing)document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- if(viewing)restoreViewer()
- $('home').hidden=viewing
- for(const link of document.querySelectorAll('nav a')){
-  if(link.hash===(viewing?'#channels':'#home'))link.setAttribute('aria-current','page')
-  else link.removeAttribute('aria-current')
- }
- window.scrollTo(0,0)
- refresh()
-}
 $('copy').onclick=async()=>{
  const label=$('copy').firstElementChild
  try{await navigator.clipboard.writeText('thelounge.to');label.textContent='Copied!'}
@@ -214,7 +201,6 @@ $('copy').onclick=async()=>{
  reset=setTimeout(()=>label.textContent='thelounge.to',1800)
 }
 $('occupied').onchange=render
-window.addEventListener('hashchange',route)
 document.addEventListener('visibilitychange',refresh)
-route()
+refresh()
 setInterval(refresh,15000)

@@ -8,34 +8,23 @@
 </head>
 <body>
 <header>
-<a class="brand" href="#home"><img src="logo.svg" alt="">thelounge.to</a>
-<nav><a href="#home">Home</a><a href="#channels">Channels</a><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download<span> TeamSpeak</span></a></nav>
+<h1 class="brand"><img src="logo.svg" alt="">The Lounge</h1>
+<button id="copy" title="Copy server address" aria-label="Copy server address"><span aria-live="polite">thelounge.to</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></svg></button>
 </header>
 <main>
-<section id="home">
-<div class="intro">
-<div class="label tag">TeamSpeak server</div>
-<h1>The<br>Lounge<span>.</span></h1>
-<div class="actions">
-<a class="join" href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener"><img src="teamspeak.png" width="22" height="22" alt="">Connect</a>
-<button id="copy" aria-label="Copy server address"><span>thelounge.to</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></svg></button>
-</div>
-</div>
-<img class="art" src="sound.svg" alt="">
-</section>
-<section id="channels" hidden aria-label="Live channels">
-<div class="window" id="viewer"><div class="titlebar"><span class="ico orb"></span>TeamSpeak<button id="min" title="Minimize">─</button><button id="max" title="Maximize">□</button><a href="#home" title="Close viewer">×</a></div>
+<section id="channels" aria-label="Live channels">
+<div class="window" id="viewer"><div class="titlebar"><span class="ico orb"></span>TeamSpeak<button id="min" title="Minimize">─</button><button id="max" title="Maximize">□</button></div>
 <div class="panel">
 <div class="menus">
-<details><summary>Connections</summary><div><a target="_blank" rel="noopener" href="https://tmspk.gg/s/thelounge.to">Connect to The Lounge</a><button data-do="server">Server Connection Info</button><button data-do="address">Copy server address</button><button data-do="reload">Refresh</button></div></details>
+<details><summary>Connections</summary><div><button data-do="server">Server Connection Info</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
 <details><summary>View</summary><div><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
 <details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
 <div class="bar">
-<a href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener" title="Connect to The Lounge"><span class="ico orb"></span></a>
-<button data-do="address" title="Copy server address"><span class="ico pages"></span></button><button data-do="reload" title="Refresh server"><span class="ico sync"></span></button>
+
+<button data-do="reload" title="Refresh server"><span class="ico sync"></span></button>
 <button data-do="expand" title="Expand all"><span class="ico more"></span></button><button data-do="collapse" title="Collapse all"><span class="ico less"></span></button>
 <button data-do="find" title="Find channel or user"><span class="ico glass"></span></button>
 <label><input id="occupied" type="checkbox">Hide empty channels</label></div>
@@ -81,7 +70,7 @@
 <dt>Platform</dt><dd id="sPlatform"></dd>
 <dt>License</dt><dd>No License</dd>
 <dt>Uptime</dt><dd id="sUptime"></dd>
-<dt>Address</dt><dd>thelounge.to<button data-win="copy" title="Copy server address" aria-label="Copy server address"><span class="ico pages"></span></button></dd>
+<dt>Address</dt><dd>thelounge.to</dd>
 <dt>Average ping</dt><dd id="sPing"></dd>
 <dt>Average packet loss</dt><dd id="sLoss"></dd>
 </dl>
@@ -94,7 +83,7 @@
 </main>
 <footer>
 <div><div class="label">Server status</div><strong><i id="dot"></i><span id="state">Checking…</span></strong></div>
-<a href="#channels"><div class="label">Users online</div><strong id="total">—</strong></a>
+<div><div class="label">Users online</div><strong id="total">—</strong></div>
 <div><div class="label">Location</div><strong>Toronto, Canada</strong></div>
 <div><div class="label">Local time</div><strong id="clock"></strong></div>
 </footer>

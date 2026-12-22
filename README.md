@@ -1,6 +1,6 @@
 # The Lounge
 
-A minimalist TeamSpeak homepage with an on-demand, read-only channel viewer. Open https://ts.thelounge.to/#channels to see connected nicknames. The clock uses America/Toronto.
+A single-page, read-only TeamSpeak viewer. Open https://ts.thelounge.to/ to see connected nicknames. The clock uses America/Toronto.
 
 ## Frontend
 
@@ -35,6 +35,6 @@ The browser renders a subset of BBCode with DOM nodes. External images are fetch
 
 ## Viewer windows
 
-Drag a title bar to move a window, drag an edge or corner to resize, and double-click the title bar to maximize or restore. The windows are independent and can stay open together. Open Server Connection Info from the server row, Server Info button, or Connections menu. Its counters use the existing serverinfo query and report received traffic under In and sent traffic under Out. The public response includes only allowlisted metrics on the first row. The license label reflects the host's verified startup log and should be updated if its license changes.
+Use the header to copy the voice server address. The header and live status footer stay visible even when a window is maximized. Drag a title bar to move a window, drag an edge or corner to resize, and double-click the title bar to maximize or restore. The windows are independent and can stay open together. Open Server Connection Info from the server row, Server Info button, or Connections menu. Its counters use the existing serverinfo query and report received traffic under In and sent traffic under Out. The public response includes only allowlisted metrics on the first row. The license label reflects the host's verified startup log and should be updated if its license changes.
 
 TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [provided forum image](https://discourse-forums-images.s3.dualstack.us-east-2.amazonaws.com/original/2X/2/269d8bb30efc4bdf5c99f1f27c2aeadc1ca2fa5d.png).
