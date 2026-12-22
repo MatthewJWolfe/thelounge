@@ -10,11 +10,11 @@ function tag(type,text){
  el.textContent=text
  return el
 }
-let selected='Default',folded=new Set(),snapshot='',lastOnline=null
+let selected='Default',folded=new Set(),snapshot=''
 const pane=$('channels')
-function eventLine(message){
+function eventLine(message,when=new Date()){
  const log=$('log'),line=tag('div','')
- line.append(tag('time','<'+toronto.format(new Date())+'>'),document.createTextNode(message))
+ line.append(tag('time','<'+toronto.format(when)+'>'),document.createTextNode(message))
  log.append(line)
  if(log.children.length>40)log.firstChild.remove()
  log.scrollTop=log.scrollHeight
@@ -178,6 +178,7 @@ pane.addEventListener('click',async e=>{
 let feed=null,retryTimer,watchdog,revision=0
 function display(nextData){
   revision++
+  const initial=data===null
   data=nextData
   const total=data.reduce((n,row)=>n+row.users.length,0)
   $('total').textContent=total
@@ -188,18 +189,15 @@ function display(nextData){
   stamp=performance.now()
   updateUser();updateServer();refreshProfile();window.drawActivity?.()
   const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges,d.profile])]))
-  if(lastOnline===null){
+  if(initial){
    eventLine('Connected to The Lounge.')
    eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')
-  }else if(lastOnline!==total)eventLine('The Lounge · '+total+' online')
-  else if(snapshot!==next)eventLine('Channel activity updated.')
-  lastOnline=total
+  }
   if(snapshot!==next){snapshot=next;render()}
 }
 
 function unavailable(){
-  if(lastOnline!==null||!$('log').childElementCount)eventLine('Server unavailable. Retrying…')
-  lastOnline=null
+  if(data!==null||!$('log').childElementCount)eventLine('Server unavailable. Retrying…')
   snapshot=''
   $('count').textContent=''
   data=null
@@ -256,6 +254,11 @@ function startLive(){
    window.loadClients?.()
   }catch{retry()}
  }
+ source.addEventListener('activity',e=>{
+  if(feed!==source)return
+  const lines=JSON.parse(e.data)
+  for(const [seconds,message] of lines)eventLine(message,new Date(seconds*1000))
+ })
  source.onerror=()=>{if(feed===source)retry()}
  source.addEventListener('unavailable',()=>{
   if(feed!==source)return

@@ -16,7 +16,9 @@ Visitors see display names in all occupied rooms, including private rooms. The s
 
 ## Windows-style Channels tab
 
-The viewer preserves server order, spacer lines, the default channel and nested rooms. The parent field points to a row in the current response. Each icon is a small PNG, encoded as base64. The tree shows group icons beside online users. The viewer excludes personal account badges and chat history. The log lives only in the current browser tab.
+The viewer preserves server order, spacer lines, the default channel and nested rooms. The parent field points to a row in the current response. Each icon is a small PNG, encoded as base64. The tree shows group icons beside online users. The viewer excludes personal account badges and chat history. The viewer shows the last 40 log lines in the current tab.
+
+The live stream sends separate activity events to connected viewers. Joins, moves, departures and moderation use voice notifications, with the roster as a fallback. The reader compares names, effective voice state, visible group badges and channel metadata between snapshots. It only names a moderator who is a known voice client. Neither chat nor custom reasons are included. Times are shown in Toronto time. The API keeps up to 40 events in memory for active streams, with no activity archive or replay on a new connection. Hidden tabs and snapshot-only clients can miss events.
 
 After deploying or changing custom channel or group artwork, run the following on the voice host as root. The script stages assigned PNGs outside the public web root.
 

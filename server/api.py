@@ -1,4 +1,5 @@
 """Loopback only. A single reader feeds both snapshots and browser streams."""
+from collections import deque
 import json
 import socket
 import re
@@ -13,10 +14,11 @@ def split_snapshot(raw):
     rooms=json.loads(raw)
     if not isinstance(rooms,list) or not rooms:
         raise ValueError('Empty snapshot')
+    activity=rooms[0].pop('activity',[])
     history=rooms[0].pop('history',None)
     profiles=rooms[0].pop('profiles',{})
     return (json.dumps(rooms,separators=(',',':')).encode(),
-            json.dumps(history).encode() if isinstance(history,list) else None,profiles)
+            json.dumps(history).encode() if isinstance(history,list) else None,profiles,activity)
 
 
 class Hub:
@@ -25,6 +27,7 @@ class Hub:
         self.running=False
         self.profiles={}
         self.version=0
+        self.activity=deque(maxlen=40)
         self.data=self.history=None
         self.until=0
 
@@ -37,7 +40,9 @@ class Hub:
             self.condition.wait_for(lambda:self.version!=previous and self.data is not None,10)
             if ref:
                 return self.profiles.get(ref) if self.data else None
-            return self.version,self.data,self.history
+            # Opening a stream establishes a baseline, never replay earlier visits.
+            events=[line for version,line in self.activity if version>previous] if previous else []
+            return self.version,self.data,self.history,events
 
     def read(self):
         while True:
@@ -50,18 +55,21 @@ class Hub:
                             line=stream.readline(LIMIT)
                             if not line.endswith(b'\n'):
                                 raise EOFError()
-                            data,history,profiles=split_snapshot(line)
+                            data,history,profiles,activity=split_snapshot(line)
                             with self.condition:
                                 if time.monotonic()>=self.until:
+                                    self.activity.clear()
                                     self.running=False
                                     self.data=self.history=None
                                     return
                                 self.profiles=profiles
                                 self.data,self.history=data,history
                                 self.version+=1
+                                self.activity.extend((self.version,event) for event in activity)
                                 self.condition.notify_all()
             except (OSError,EOFError,ValueError,TypeError,AttributeError):
                 with self.condition:
+                    self.activity.clear()
                     self.data=self.history=None
                     if time.monotonic()>=self.until:
                         self.running=False
@@ -90,12 +98,14 @@ class API(BaseHTTPRequestHandler):
             self.wfile.write(b'retry: 2500\n\n')
             last=0
             while True:
-                version,data,_=hub.get(last)
+                version,data,_,events=hub.get(last)
                 if not data:
                     self.wfile.write(b'event: unavailable\ndata: {}\n\n')
                     return
                 if version!=last:
                     self.wfile.write(b'data: '+data+b'\n\n')
+                    if events:
+                        self.wfile.write(b'event: activity\ndata: '+json.dumps(events).encode()+b'\n\n')
                     last=version
                 else:
                     self.wfile.write(b': keepalive\n\n')
@@ -115,7 +125,7 @@ class API(BaseHTTPRequestHandler):
         if self.path not in ('/api/channels','/api/channels?clients=1'):
             self.send_error(404)
             return
-        _,data,history=hub.get()
+        _,data,history,_=hub.get()
         payload=history if '?' in self.path else data
         self.reply(payload)
 

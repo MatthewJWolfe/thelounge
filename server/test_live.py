@@ -16,7 +16,8 @@ class LiveTest(unittest.TestCase):
         self.assertFalse(changed(b'notifyclientleftview clid=8',{b'7'}))
 
     def test_stream_private(self):
-        data,h,profiles=split_snapshot(b'[{"name":"Lobby","profiles":{"ref":{"peers":["private"]}},"history":[{"nickname":"offline"}]}]')
+        data,h,profiles,events=split_snapshot(b'[{"name":"Lobby","profiles":{"ref":{"peers":["private"]}},"history":[{"nickname":"offline"}]}]')
+        self.assertEqual(events,[])
         self.assertNotIn(b'offline',data)
         self.assertNotIn(b'private',data)
         self.assertNotIn(b'private',h)
@@ -57,6 +58,13 @@ class LiveTest(unittest.TestCase):
             with self.assertRaises(EOFError):serve(Fake())
         self.assertEqual([[d['state'] for r in rooms for d in r['details']] for rooms in snapshots],
                          [[],['active'],['active'],['muted'],['deafened'],[]])
+        messages=[[entry[1] for entry in rooms[0]['activity']] for rooms in snapshots]
+        self.assertEqual(messages[0],[])
+        self.assertEqual(messages[1],['“Tester” connected to “1”.'])
+        self.assertEqual(messages[2],['“Tester” moved from “1” to “2”.'])
+        self.assertEqual(messages[3],['“Tester” muted.'])
+        self.assertEqual(messages[4],['“Tester” deafened.'])
+        self.assertIn('disconnected',messages[5][0])
         self.assertEqual(snapshots[1][0]['users'],['Tester'])
         self.assertEqual(snapshots[2][1]['users'],['Tester'])
         self.assertEqual([b['name'] for b in snapshots[1][0]['details'][0]['badges']],['Channel Admin','Member'])

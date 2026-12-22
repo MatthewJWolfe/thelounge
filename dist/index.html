@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="viewer.css?v=f53f80fd7074">
 <script defer src="windows.js?v=132323ffcecb"></script>
 <script defer src="info.js?v=e8b6d8f61ff5"></script>
-<script defer src="site.js?v=5f2615665453"></script>
+<script defer src="site.js?v=b7c6c3865b58"></script>
 <script defer src="clients.js?v=56701d9a7a79"></script>
 <script defer src="community.js?v=05c6d8a88d87"></script>
 </head>
@@ -38,7 +38,7 @@
 <div class="tabs"><button data-do="root" title="Show all channels"><span class="ico orb"></span>The Lounge</button><button class="clientListButton" data-do="clients" aria-haspopup="dialog" aria-controls="clientWindow"><span class="ico clientListIcon" aria-hidden="true"></span>Client List</button><button class="connection" data-do="server" title="Server Connection Info"><span class="ico server"></span>Server Info</button></div>
 <div id="rooms" class="inset" aria-label="Server tree">Connecting…</div>
 <div id="bottom">
-<div id="log" class="inset" aria-label="Viewer events"></div>
+<div id="log" class="inset" role="log" aria-label="Server activity"></div>
 <div class="tabs lower"><button data-do="latest" title="Jump to latest event"><img src="logo.svg" alt="">The Lounge</button><button id="chosen" data-do="jump" title="Show selected channel"><span class="ico chat"></span><span id="choice">Default</span></button></div>
 </div>
 <input type="search" id="search" aria-label="Find channel or user" placeholder="Find channel or user…">

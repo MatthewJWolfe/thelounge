@@ -5,6 +5,7 @@ import select
 import sqlite3
 import time
 
+from activity import Activity
 import roster
 import group_badges
 from profiles import profiles
@@ -89,6 +90,9 @@ def signature(rows):
 def serve(feed):
     feed.run('servernotifyregister event=server')
     feed.run('servernotifyregister event=channel id=0')
+    activity=Activity()
+    feed.on_notify=activity.notify
+    descs={}
     last=None
     full=0
     tick=0
@@ -110,7 +114,7 @@ def serve(feed):
             try:
                 descs=roster.descriptions()
             except sqlite3.Error:
-                descs={}
+                pass  # A busy database does not mean all descriptions were cleared.
         if complete:
             stats=roster.server_stats(feed.run('serverinfo')[0])
             groups=group_badges.catalog(feed.run('servergrouplist'),feed.run('channelgrouplist'),channels)
@@ -149,6 +153,7 @@ def serve(feed):
             profiles_by_ref={}
             list_refs.clear()
         rooms=roster.public(channels,clients,descs,stats['ping'])
+        rooms[0]['activity']=activity.update(clients,channels,rooms)
         rooms[0]['server']=stats
         rooms[0]['profiles']=profiles_by_ref
         try:
