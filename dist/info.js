@@ -69,10 +69,15 @@ function bbcode(text){
 }
 const labels={active:'Unmuted and active',muted:'Muted',deafened:'Deafened',away:'Away'}
 let openUser=null,stamp=0
+function connectedTime(seconds){
+ if(!Number.isFinite(seconds))return 'Unavailable'
+ const days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24,mins=Math.floor(seconds/60)%60
+ const unit=(n,label)=>n.toLocaleString()+' '+label+(n===1?'':'s')
+ return [unit(days,'day'),unit(hours,'hour'),seconds>0&&seconds<60?'<1 min':unit(mins,'min')].join(', ')
+}
 function duration(ms,elapsed){
  if(!Number.isFinite(ms))return '—'
- const s=Math.max(0,Math.floor((ms+elapsed)/1000)),h=Math.floor(s/3600)
- return [h,Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')
+ return connectedTime(Math.max(0,Math.floor((ms+elapsed)/1000)))
 }
 function counters(){
  if(!openUser?.m)return
@@ -134,8 +139,7 @@ function serverClock(){
  const uptime=data?.[0]?.server?.uptime
  if(!Number.isFinite(uptime))return
  const seconds=Math.floor(uptime+(performance.now()-stamp)/1000)
- $('sUptime').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
-  .map((n,i)=>n+' '+['hour','minute','second'][i]+(n===1?'':'s')).join(' ')
+ $('sUptime').textContent=connectedTime(seconds)
 }
 function updateServer(){
  const stats=data?.[0]?.server
@@ -164,15 +168,6 @@ setInterval(()=>{counters();if($('serverWindow').open)serverClock()},1000)
 // Connection Info uses a session reference. Client List follows a database row across disconnects.
 const profileWindow=document.getElementById('profileWindow')
 let profileView=null
-function profileClock(seconds){
- return duration(seconds*1000,0)
-}
-function connectedTime(seconds){
- if(seconds==null)return 'Unavailable'
- const days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24,mins=Math.floor(seconds/60)%60
- const unit=(n,label)=>n.toLocaleString()+' '+label+(n===1?'':'s')
- return [unit(days,'day'),unit(hours,'hour'),seconds>0&&seconds<60?'<1 min':unit(mins,'min')].join(', ')
-}
 function profileTable(){
  const v=profileView
  if(!v?.stats)return
@@ -210,7 +205,9 @@ function profileTable(){
   cell.append(icon,document.createTextNode(name(entry)))
   tr.append(cell)
   if(!peers)tr.append(tag('td',entry.visits.toLocaleString()))
-  tr.append(tag('td',profileClock(entry.seconds)))
+  const time=tag('td',connectedTime(entry.seconds))
+  time.title=time.textContent
+  tr.append(time)
   frag.append(tr)
  }
  $('profileRows').replaceChildren(frag)
@@ -230,8 +227,8 @@ function paintProfile(p){
  $('adminOf').textContent=p.admins.join(', ')||'None'
  $('adminOf').classList.toggle('hasAdmin',p.admins.length>0)
  $('visitTotal').textContent=p.rooms.reduce((n,r)=>n+r.visits,0).toLocaleString()
- $('roomTotal').textContent=profileClock(p.rooms.reduce((n,r)=>n+r.seconds,0))
- $('sharedTotal').textContent=profileClock(p.together)
+ $('roomTotal').textContent=connectedTime(p.rooms.reduce((n,r)=>n+r.seconds,0))
+ $('sharedTotal').textContent=connectedTime(p.together)
  $('profileNotice').textContent=p.stale?'Tracking paused. Showing the last recorded totals.':''
  profileTable()
 }

@@ -6,13 +6,13 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=844749462c2b">
+<link rel="stylesheet" href="viewer.css?v=5f7ca558297e">
 <script defer src="windows.js?v=258e0575253b"></script>
-<script defer src="info.js?v=bdf139e961fe"></script>
+<script defer src="info.js?v=edea3a1199d8"></script>
 <script defer src="site.js?v=072947b0d813"></script>
-<script defer src="clients.js?v=2251f7ef88fb"></script>
-<script defer src="community.js?v=caa6be290a6b"></script>
-<script defer src="timeline.js?v=5018e6011a74"></script>
+<script defer src="clients.js?v=feaa1fa0faf2"></script>
+<script defer src="community.js?v=3737a3945652"></script>
+<script defer src="timeline.js?v=6103bb6d3ece"></script>
 </head>
 <body>
 <header>
@@ -170,7 +170,7 @@
 <dl>
 <dt>Unique clients</dt><dd id="communityClients">—</dd>
 <dt>Total connections</dt><dd id="communityConnections">—</dd>
-<dt>Recorded time</dt><dd id="communityTime">—</dd>
+<dt>Connected time</dt><dd id="communityTime">—</dd>
 <dt>First connection</dt><dd id="communityFirst">—</dd>
 </dl></fieldset>
 </div>
@@ -184,7 +184,7 @@
 </fieldset>
 <div class="communityRank">
 <label for="communitySort">Top 5 by</label>
-<select id="communitySort"><option value="connections">Total connections</option><option value="seconds">Recorded time</option><option value="firstConnected">Earliest connection</option></select>
+<select id="communitySort"><option value="connections">Total connections</option><option value="seconds">Connected time</option><option value="firstConnected">Earliest connection</option></select>
 <button id="resetRankColumns" class="resetColumns" disabled>Reset columns</button>
 </div>
 <div class="inset communityTable">
@@ -218,7 +218,7 @@
 </select>
 <div role="group" aria-label="History metric">
 <button class="historyJoins" aria-pressed="true">Connections</button>
-<button class="historyTime" aria-pressed="false">Time connected</button>
+<button class="historyTime" aria-pressed="false">Connected time</button>
 <button class="historyUsers" aria-pressed="false" hidden>Unique users</button>
 </div>
 </div>

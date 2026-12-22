@@ -6,8 +6,7 @@ let clients=null,clientOrder='lastSeen',ascending=false,loadingClients=false,cli
 function lifetime(entry){
  if(entry.seconds==null)return 'Unavailable'
  const seconds=entry.seconds+(entry.online?Math.floor((performance.now()-clientStamp)/1000):0)
- const days=Math.floor(seconds/86400)
- return (entry.measured!==entry.connections?'≥ ':'')+(days?days+'d ':'')+duration((seconds%86400)*1000,0)
+ return (entry.measured!==entry.connections?'≥ ':'')+connectedTime(seconds)
 }
 function drawClients(){
  if(!clientWindow.open||!clients)return
@@ -42,7 +41,7 @@ function drawClients(){
   const seen=tag('td',c.online?'Online now':!c.lastSeen?'Unknown':clientDate.format(c.lastSeen*1000)+(c.loginOnly?' (login)':''))
   if(c.online)seen.className='now'
   const total=tag('td',lifetime(c))
-  total.title=c.measured+' of '+c.connections+' connections timed'
+  total.title=total.textContent+' · '+c.measured+' of '+c.connections+' connections timed'
   if(c.online)total.dataset.entry=String(clients.indexOf(c))
   const count=tag('td',c.connections.toLocaleString())
   for(const cell of [first,seen,count])cell.title=cell.textContent
@@ -117,7 +116,12 @@ clientWindow.addEventListener('close',()=>{
 })
 setInterval(()=>{
  if(!clientWindow.open||!clients||document.hidden)return
- for(const cell of $('clientRows').querySelectorAll('[data-entry]'))cell.textContent=lifetime(clients[cell.dataset.entry])
+ for(const cell of $('clientRows').querySelectorAll('[data-entry]')){
+  const c=clients[cell.dataset.entry],value=lifetime(c)
+  if(cell.textContent===value)continue
+  cell.textContent=value
+  cell.title=value+' · '+c.measured+' of '+c.connections+' connections timed'
+ }
 },1000)
 
 // Keep column sizing independent of sorting, live row replacements and window grips.

@@ -95,7 +95,7 @@ test('auto-fit works for two-column data and ignores a spanning empty-state row'
 })
 test('Connected time shows elapsed days, hours and whole minutes',()=>{
  const info=fs.readFileSync(__dirname+'/../dist/info.js','utf8')
- const fmt=vm.runInNewContext(info.slice(info.indexOf('function connectedTime('),info.indexOf('function profileTable('))+'\nconnectedTime')
+ const fmt=vm.runInNewContext(info.slice(info.indexOf('function connectedTime('),info.indexOf('function duration('))+'\nconnectedTime')
  assert.equal(fmt(null),'Unavailable')
  assert.equal(fmt(0),'0 days, 0 hours, 0 mins')
  assert.equal(fmt(45),'0 days, 0 hours, <1 min')
