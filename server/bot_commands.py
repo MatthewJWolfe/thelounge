@@ -9,14 +9,17 @@ from bot_stats import Usage, duration, summary
 from roll import display_name, outgoing, roll, unescape
 
 
+SCOPE = ' Server chat includes available players across all channels. Channel chat stays local.'
+SERVER_CHAT = (3, 1)
+
 HELP = {
-    'pick': '!pick chooses one available person in your voice channel.',
-    'teams': '!teams 2 splits available players into balanced random teams.',
-    'captains': '!captains picks two distinct available players.',
-    'ready': '!ready starts a 60s check and marks you ready. Others type !ready in the same chat.',
+    'pick': '!pick chooses one available player.' + SCOPE,
+    'teams': '!teams 2 splits available players into balanced random teams.' + SCOPE,
+    'captains': '!captains picks two distinct available players.' + SCOPE,
+    'ready': '!ready starts a 60s check. Reply in the same chat or DM !ready for a server check.' + SCOPE,
     'countdown': '!countdown 10 starts a countdown with a final 3, 2, 1, GO! Use 1–60 seconds.',
     'roll': '!roll 100 rolls from 0 through 100 inclusive. Default 100.',
-    'rolloff': '!rolloff rolls 0–100 for everyone available in your voice channel, highest first.',
+    'rolloff': '!rolloff rolls 0–100 per player, highest first.' + SCOPE,
     'stats': '!stats or !stats nickname shows recorded connection totals.',
     'seen': '!seen nickname shows online status or the most recent known activity in Toronto time.',
     'duo': '!duo nickname shows your total recorded time together across channels.',
@@ -111,29 +114,38 @@ class Lounge:
         room = int(me['cid'])
         if self.bot.names.get(room, '').casefold() == 'afk':
             raise Usage('Join a voice channel outside AFK first.')
+        # A private !ready may answer an existing server check, never start one.
+        server = req.mode == 3 or (req.mode == 1 and req.command == 'ready')
         players = {}
         for c in online:
+            cid = int(c['cid'])
+            if not server and cid != room:
+                continue
+            if self.bot.names.get(cid, '').casefold() == 'afk':
+                continue
             uid = unescape(c['client_unique_identifier'])
-            if (int(c['cid']) == room and c.get('client_away') != '1'
-                    and self.away.get(int(c['clid'])) != uid and uid):
+            if uid and c.get('client_away') != '1' and self.away.get(int(c['clid'])) != uid:
                 players.setdefault(uid, display_name(c['client_nickname']))
         if req.uid not in players:
             raise Usage('Use !back and clear Away in your client to join games.')
         # Keep all players visible even when a full room uses long Unicode names.
-        names = list(players.values())
-        if sum(len(n.encode()) for n in names) + 14 * len(names) > 940:
-            names = [n.encode()[:15].decode('utf8', 'ignore') + '…' if len(n.encode()) > 15 else n
-                     for n in names]
+        if sum(len(n.encode()) for n in players.values()) + 14 * len(players) > 940:
+            for uid, name in players.items():
+                if len(name.encode()) > 15:
+                    players[uid] = name.encode()[:15].decode('utf8', 'ignore') + '…'
         cmd = req.command
         if cmd == 'ready':
-            return self.ready(req, room, players, now)
+            key = SERVER_CHAT if server else (req.mode, req.target)
+            return self.ready(req, key, players, now)
+        names = list(players.values())
         if cmd == 'pick':
             return req.reply('Picked • ' + names[roll(len(names)-1, self.draw)])
         if cmd == 'rolloff':
             scores = sorted([(roll(100, self.draw), n) for n in names], reverse=True)
             return req.reply('Rolloff • ' + ' | '.join(f'{n} {score}' for score,n in scores))
         if len(names) < 2:
-            raise Usage('At least two available players are needed in your voice channel.')
+            where = 'on the server' if server else 'in your voice channel'
+            raise Usage(f'At least two available players are needed {where}.')
         value = req.args or '2'
         if not re.fullmatch('[0-9]{1,2}', value) or not 2 <= int(value) <= len(names):
             raise Usage(f'Use !teams with a number from 2 to {len(names)}.')
@@ -143,12 +155,11 @@ class Lounge:
         count = int(value)
         return req.reply(' | '.join(f"Team {i+1} • {', '.join(names[i::count])}" for i in range(count)))
 
-    def ready(self, req, room, players, now):
-        if req.mode == 1:
-            raise Usage('Use !ready in channel or server chat so others can respond.')
-        key = req.mode, req.target, room
+    def ready(self, req, key, players, now):
         check = self.checks.get(key)
         if not check or now >= check[0]:
+            if req.mode == 1:
+                raise Usage('No server ready check is running. Start one in a shared chat.')
             check = self.checks[key] = (now + 60, set(players), set())
         _, invited, ready = check
         invited.intersection_update(players)
@@ -157,9 +168,13 @@ class Lounge:
         missing = invited - ready
         if not missing:
             del self.checks[key]
-            return req.reply(f'All {len(invited)} ready!')
+            return outgoing(*key, f'All {len(invited)} ready!')
+        count = f'{len(invited)-len(missing)}/{len(invited)} ready'
+        if req.mode == 1:
+            return req.private(f'You’re marked ready for the server check • {count}')
         waiting = ', '.join(name for uid,name in players.items() if uid in missing)
-        return req.reply(f'{len(invited)-len(missing)}/{len(invited)} ready • type !ready • waiting for {waiting}')
+        prompt = 'type !ready here or DM the bot' if key == SERVER_CHAT else 'type !ready'
+        return req.reply(f'{count} • {prompt} • waiting for {waiting}')
 
     def countdown(self, req):
         key = req.mode, req.target
@@ -187,6 +202,6 @@ class Lounge:
         for key, (deadline, invited, ready) in list(self.checks.items()):
             if now >= deadline:
                 del self.checks[key]
-                self.bot.send(outgoing(*key[:2], f'Ready check ended • {len(invited & ready)}/{len(invited)} ready.'))
+                self.bot.send(outgoing(*key, f'Ready check ended • {len(invited & ready)}/{len(invited)} ready.'))
                 return
         self.jobs.tick(self.bot, now)

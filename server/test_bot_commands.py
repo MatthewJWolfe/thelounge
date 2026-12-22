@@ -80,13 +80,68 @@ class Chat(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def test_teams_balance_and_scope(self):
-        teams = text(self.call('teams 2',mode=3))
+        teams = text(self.call('teams 2'))
         self.assertEqual(teams,'Team 1 • Bob B, Ada | Team 2 • Cal')
         self.assertEqual(text(self.call('captains')),'Captains • Bob B and Cal')
         self.assertIn('2 to 3',text(self.call('teams 4')))
         self.assertIn('2 to 3',text(self.call('teams -1')))
         self.assertEqual(text(self.call('pick')), 'Picked • Ada')
         self.assertNotIn('Nobody',text(self.call('rolloff')))
+
+    def test_server_games_include_other_channels(self):
+        self.assertEqual(text(self.call('teams 2',mode=3)),
+                         'Team 1 • Bob B, Nobody | Team 2 • Cal, Ada')
+        self.assertIn('Nobody',text(self.call('rolloff',mode=3)))
+        self.assertNotIn('Nobody',text(self.call('rolloff',mode=1)))
+        self.chat.draw = iter([3,0,1,0]).__next__
+        self.assertEqual(text(self.call('pick',mode=3)), 'Picked • Nobody')
+        self.assertEqual(text(self.call('captains',mode=3)), 'Captains • Cal and Nobody')
+
+    def test_server_games_skip_unavailable_and_count_each_identity_once(self):
+        self.bot.primary.run.return_value.append(dict(voice(1,'Clone',9),clid='55'))
+        self.chat.away[2] = 'uid/2'
+        self.clients[2]['client_away'] = '1'
+        self.bot.names[9] = 'AFK'
+        self.assertEqual(text(self.call('rolloff',mode=3)), 'Rolloff • Ada 0')
+        self.assertIn('on the server',text(self.call('teams',mode=3)))
+        self.bot.names[9] = 'General'
+        self.assertEqual(text(self.call('captains',mode=3)), 'Captains • Nobody and Ada')
+        self.assertEqual(text(self.call('rolloff',mode=3)), 'Rolloff • Nobody 0 | Ada 0')
+
+    def test_server_ready_crosses_rooms_and_accepts_private_votes(self):
+        self.assertIn('No server', text(self.call('ready',mode=1)))
+        self.assertIn('1/3 ready', text(self.call('ready')))
+        self.assertIn('1/4 ready', text(self.call('ready',mode=3)))
+        self.assertIn('2/4 ready', text(self.call('ready',4,3)))
+        self.clients[3]['cid'] = '10'
+        self.assertIn('2/4 ready', text(self.call('ready',4,3)))
+        vote = self.call('ready',2,1)
+        self.assertEqual(vote[:2],(1,2))
+        self.assertIn('3/4 ready',text(vote))
+        result = self.call('ready',3,1)
+        self.assertEqual(result[:2],(3,1))
+        self.assertEqual(text(result), 'All 4 ready!')
+        self.assertIn('2/3 ready', text(self.call('ready',2)))
+        self.assertIn('No server', text(self.call('ready',mode=1)))
+
+    def test_server_ready_timeout_posts_only_to_server(self):
+        self.call('ready',mode=3)
+        self.now += 61
+        self.assertIn('No server',text(self.call('ready',4,1)))
+        self.bot.send = Mock()
+        self.chat.tick()
+        reply = self.bot.send.call_args.args[0]
+        self.assertEqual(reply[:2],(3,1))
+        self.assertIn('1/4',text(reply))
+
+    def test_server_commands_route_to_server_chat(self):
+        primary = self.bot.primary
+        self.bot.notify(primary, b'notifytextmessage targetmode=3 invokerid=1 invokername=Ada '
+                        rb'invokeruid=uid\/1 msg=!rolloff', True)
+        self.bot.dispatch()
+        reply = unescape(primary.run.call_args.args[0])
+        self.assertIn('targetmode=3 target=1',reply)
+        self.assertIn('Nobody 0',reply)
 
     def test_rolloff_and_presence(self):
         self.chat.draw = iter([1,100,0]).__next__

@@ -151,7 +151,11 @@ Use `!help` for the list or `!help teams` for an example. Commands work in serve
 | `!remind 2h take a break` | Personal reminder by direct message, including when you return after it was due. |
 | `!tell Ada hello`, `!tell "Ada Lovelace" hello` | Private delivery to an online client or on their next connection. Use quotes around multiword names. |
 
-Games draw from the caller's voice channel even in server chat. Each identity counts once. Bots, players marked Away and players in the AFK channel are excluded. Game commands never move users or modify permissions. A countdown can skip late ticks when TeamSpeak is busy. Short-lived game and AFK state clears on bot restart.
+In server chat, `!pick`, `!teams`, `!captains`, `!rolloff` and `!ready` include available players across all voice channels, regardless of server group. Channel games and private draws stay in your voice channel. Each identity counts once. Bots, players marked Away or `!afk`, and players in the AFK channel are excluded.
+
+A server ready check is shared across rooms. Reply with `!ready` in server chat or DM it to a bot if you cannot post there. The final result goes to server chat. Channel ready checks run independently and require a reply in that channel.
+
+Game commands never move users or modify permissions. A countdown can skip late ticks when TeamSpeak is busy. Short-lived game and AFK state clears on bot restart.
 
 Stats reuse the viewer's read-only checkpoints and verified history links. The bot accepts exact case-insensitive nicknames and refuses ambiguous matches. A tell requires an identity that has joined the current server. Delivery follows its unique ID through renames. The sender's displayed nickname is a label and can change.
 
