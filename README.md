@@ -188,4 +188,21 @@ One match can run per shared chat. Overlapping rosters for the same game cannot 
 
 Everyone starts at 1,000 for each game. Expected score for A is `1 / (1 + 10 ** ((averageB - averageA) / 400))`. Each player on A gets `round(32 * (actual - expected))`, and B gets the opposite. Actual score is 1 for a win, 0.5 for a draw or 0 for a loss. Winning by a larger margin does not boost the change. Equal teams gain or lose 16 per player for a decisive result.
 
-The bot stores active drafts, captain approvals, recorded names, identity keys, rosters, results and player ratings privately in `/var/lib/lounge-bot/matches.sqlite3`. Back it up with SQLite's backup API. Ratings follow TeamSpeak identities through nickname changes. Chat users can request match history and standings, but identity keys stay on the host. The public viewer only lists instructions and examples. The bot checks expiry when handling ranked commands and adds no idle polling. Result storage, rating updates and active draft removal share one database transaction.
+The bot stores active drafts, captain approvals, recorded names, identity keys, rosters, results and player ratings privately in `/var/lib/lounge-bot/matches.sqlite3`. Back it up with SQLite's backup API. Ratings follow TeamSpeak identities through nickname changes. Chat users can request match history and standings, but identity keys stay on the host. The bot checks expiry when handling ranked commands and adds no idle polling. Result storage, rating updates and active draft removal share one database transaction.
+
+### View → Rankings
+
+Anyone with the viewer URL can select a game and see the full Elo ladder, confirmed match history, team nicknames, captain roles and individual rating changes. Games appear after the first confirmed result. The most recently played game opens first. Dates use Toronto time, scores list A first and win percentage counts all matches including draws. Select any match for its rosters. Both tables support resizing and resetting columns.
+
+The read-only exporter publishes `dist/rankings/index.json` at startup and when the bot closes the match database after a write. It uses a single SQLite snapshot and an atomic file replacement. No active drafts, identity keys, approval records or chat messages go into the file. The window rechecks the file every 15 seconds while open in a visible tab. It adds no ServerQuery connections.
+
+For an existing installation, deploy the new viewer assets and `server/rankings.py` alongside `server/bot_elo.py`. Run these commands as root from `/opt/lounge-web`.
+
+```sh
+install -d -m 0755 dist/rankings
+install -m 0644 server/lounge-rankings.path server/lounge-rankings.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now lounge-rankings.path lounge-rankings.service
+```
+
+The oneshot service exits after publishing. Check `systemctl is-active lounge-rankings.path` and `systemctl show -p Result lounge-rankings.service`. Run `systemctl start lounge-rankings.service` to rebuild after restoring a backup. Keep the generated file out of source control.

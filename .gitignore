@@ -8,3 +8,4 @@ __pycache__/
 .openai/
 roles.py
 server/badges/
+dist/rankings/

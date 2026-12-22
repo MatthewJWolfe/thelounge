@@ -6,13 +6,14 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=69788e619405">
+<link rel="stylesheet" href="viewer.css?v=ebff6fc8ed30">
 <script defer src="windows.js?v=258e0575253b"></script>
 <script defer src="info.js?v=a479acc0fbad"></script>
 <script defer src="site.js?v=8f12f2e6f012"></script>
 <script defer src="clients.js?v=2251f7ef88fb"></script>
 <script defer src="community.js?v=caa6be290a6b"></script>
 <script defer src="timeline.js?v=5018e6011a74"></script>
+<script defer src="rankings.js?v=2289a801d3b3"></script>
 <script defer src="commands.js?v=6fb454f3aaca"></script>
 </head>
 <body>
@@ -27,7 +28,7 @@
 <div class="menus">
 <details><summary>Connections</summary><div><button data-do="server">Server Connection Info</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
-<details><summary>View</summary><div><button data-do="community" aria-haspopup="dialog" aria-controls="communityWindow">Community Stats</button><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
+<details><summary>View</summary><div><button data-do="community" aria-haspopup="dialog" aria-controls="communityWindow">Community Stats</button><button data-do="rankings" aria-haspopup="dialog" aria-controls="rankingsWindow">Rankings</button><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
 <details><summary>Tools</summary><div><button data-do="commands" aria-haspopup="dialog" aria-controls="commandWindow">Bot Commands</button><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
@@ -175,6 +176,44 @@
 <div class="clientFoot"><span id="clientSummary" role="status"></span><button class="close" data-win="close">Close</button></div>
 </div>
 </dialog>
+<dialog class="window popup" id="rankingsWindow" aria-labelledby="rankingsTitle">
+<div class="caption"><span class="ico listIcon"></span><span class="winTitle" id="rankingsTitle">Rankings</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body">
+<div class="rankingTools">
+<label for="rankingGame">Game</label>
+<select id="rankingGame" disabled><option value="">Loading games…</option></select>
+<button id="rankingRefresh" title="Refresh rankings" aria-label="Refresh rankings"><span class="ico sync"></span></button>
+</div>
+<div class="profileTabs" role="group" aria-label="Rankings">
+<button id="ladderTab" aria-pressed="true" aria-controls="ladderGrid">Elo Leaderboard</button>
+<button id="matchesTab" aria-pressed="false" aria-controls="matchesGrid">Match History</button>
+<button id="resetLadder" class="resetColumns" disabled>Reset columns</button>
+<button id="resetMatches" class="resetColumns" hidden disabled>Reset columns</button>
+</div>
+<div class="inset rankingGrid" id="ladderGrid">
+<table aria-label="Elo leaderboard"><thead><tr>
+<th scope="col" data-min-width="44">Rank</th><th scope="col">Player</th><th scope="col">Elo</th>
+<th scope="col">Played</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Draws</th><th scope="col">Win %</th>
+</tr></thead><tbody id="ladderRows"></tbody></table>
+</div>
+<div class="inset rankingGrid" id="matchesGrid" hidden>
+<table aria-label="Match history"><thead><tr>
+<th scope="col">Match</th><th scope="col">Date (Toronto)</th><th scope="col">Captain A</th>
+<th scope="col">Captain B</th><th scope="col">Score</th><th scope="col">Result</th>
+</tr></thead><tbody id="matchesRows"></tbody></table>
+</div>
+<div id="rankingsEmpty" hidden>
+<b id="rankingsMessage">No confirmed matches yet</b>
+<p>Type <code>!draft Rocket League</code> in TeamSpeak, using your game’s name. The game appears here when one captain reports the result and the other confirms it.</p>
+<button id="rankingGuide" aria-haspopup="dialog" aria-controls="commandWindow"><span class="ico chat"></span>Bot Commands</button>
+</div>
+<div id="matchDetails" hidden>
+<div id="matchLabel"></div>
+<div id="matchTeams"></div>
+</div>
+<div id="rankingHint"></div>
+<div class="rankingFoot"><span id="rankingStatus" role="status">Loading rankings…</span><button class="close" data-win="close">Close</button></div>
+</div></dialog>
 <dialog class="window popup" id="communityWindow" aria-labelledby="communityTitle">
 <div class="caption"><span class="ico clientListIcon"></span><span class="winTitle" id="communityTitle">Community Stats</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
 <div class="body">

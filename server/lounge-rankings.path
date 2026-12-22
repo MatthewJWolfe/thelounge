@@ -1,0 +1,9 @@
+[Unit]
+Description=Update Lounge rankings when the match database changes
+
+[Path]
+PathChanged=/var/lib/lounge-bot/matches.sqlite3
+Unit=lounge-rankings.service
+
+[Install]
+WantedBy=multi-user.target

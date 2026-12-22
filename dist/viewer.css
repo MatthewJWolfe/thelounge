@@ -412,3 +412,56 @@ summary::-webkit-details-marker{display:none}
  #commandCategory{min-width:0;width:108px}
  #channels #commandRows button{min-height:31px}
 }
+
+/* View > Rankings */
+#rankingsWindow{width:min(689px,97vw);height:min(500px,92dvh)}
+#channels #rankingsWindow .body{container-type:inline-size;padding:10px}
+.rankingTools,.rankingFoot{display:flex;align-items:center;gap:7px}
+.rankingTools{margin-bottom:10px}
+#rankingGame{flex:1;min-width:0;height:25px;border:none;box-shadow:var(--sunken);background:white;color:black;font:inherit;padding:3px 6px;border-radius:0}
+#rankingGame:disabled{color:#555;opacity:1}
+#channels :is(#rankingRefresh,#rankingGuide){box-shadow:var(--raised);padding:5px 10px}
+#channels #rankingRefresh{padding:5px 7px}
+#rankingRefresh:disabled .ico{opacity:.45}
+#channels :is(#rankingRefresh,#rankingGuide):active{box-shadow:var(--sunken)}
+#rankingsWindow .rankingGrid{display:flex;flex-direction:column;padding:2px;flex:1;min-height:110px}
+#rankingsWindow #rankingsEmpty{position:sticky;left:2px;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:20px;min-height:175px}
+#rankingsMessage{color:#16233b;font-size:14px}
+#rankingsEmpty p{margin:7px auto 14px;line-height:1.55;max-width:335px}
+#rankingsEmpty code{font:bold 12px Consolas,monospace;color:#123f78}
+.rankingGrid table{align-self:flex-start;flex:none;table-layout:fixed;border-spacing:0;font:inherit;font-variant-numeric:tabular-nums}
+.rankingGrid table:not([style*="width"]){min-width:583px}
+.rankingGrid thead{position:sticky;top:-2px;z-index:1}
+.rankingGrid th{background:var(--face);box-shadow:var(--raised);position:relative;font-style:normal}
+#rankingsWindow :is(th,td){padding:5px 8px;white-space:nowrap}
+.rankingGrid th>span:first-child,.rankingGrid td{overflow:hidden;text-overflow:ellipsis}
+.rankingGrid th>span:first-child{display:block}
+.rankingGrid td{border-right:1px solid #eee;border-bottom:1px solid #eee}
+.rankingGrid tbody tr:hover{background:#edf5ff}
+#ladderGrid th:first-child{width:53px}
+#ladderGrid th:not(:first-child,:nth-child(2)){width:64px}
+#ladderGrid :is(th,td):nth-child(2),#matchesGrid :is(td,th){text-align:left}
+#ladderRows td:nth-child(3){font-weight:600;color:var(--ink)}
+#matchesGrid th:first-child{width:62px}
+#matchesGrid th:nth-child(2){width:149px}
+#matchesGrid th:nth-child(5){width:67px}
+#matchesGrid th:last-child{width:92px}
+#matchesRows tr{cursor:pointer}
+#channels #matchesRows button{color:#123f78;text-decoration:underline}
+#matchesRows tr:has([aria-pressed=true]){background:#0a246a;color:white}
+#channels #matchesRows button[aria-pressed=true]{color:white;outline-color:white}
+#matchDetails{margin-top:8px;max-height:39%;min-height:85px;overflow:auto;font-variant-numeric:tabular-nums}
+#matchLabel{font-weight:600;margin:0 0 4px 2px}
+#matchTeams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#matchTeams fieldset{margin:0;min-width:0;padding:4px 8px 6px;border:2px groove #eee}
+#matchTeams legend{padding:0 4px}
+#matchTeams fieldset div{display:flex;flex-wrap:wrap;gap:3px;align-items:baseline;padding:2px 0}
+#matchTeams div span:first-child{overflow-wrap:anywhere;flex:1}
+#matchTeams div span:last-child{white-space:nowrap;margin-left:auto}
+#matchTeams small{font-size:11px}
+#matchTeams .gain{color:#075828}
+#matchTeams .loss{color:#8b1919}
+#rankingHint{margin:7px 1px}
+#rankingStatus{flex:1;box-shadow:inset 1px 1px #888,1px 1px white;padding:4px 6px}
+@container(max-width:565px){#matchTeams{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:355px){#channels #rankingsWindow .profileTabs button{padding-inline:6px}}
