@@ -52,6 +52,18 @@ class Chat(unittest.TestCase):
             self.assertIn('!'+cmd, text(index))
             self.assertIn('!'+cmd, text(self.call('help '+cmd)))
 
+    def test_help_lines_in_one_private_query(self):
+        index = self.call('help', mode=3)
+        self.assertEqual(index[:2], (1,1))
+        self.assertEqual(index[2].count(r'\n'), 5)
+        self.assertEqual(len(index[2].splitlines()), 1)
+        self.assertEqual([line.split()[0] for line in text(index).splitlines()],
+                         ['Games', 'Rolls', 'Stats', 'Server', 'Personal', 'Try'])
+        self.assertEqual(text(self.call('help teams')), HELP['teams'])
+        self.assertEqual(text(self.call('help unknown')), text(index))
+        ordinary = Request(2,8,1,'uid','Ada','tell','').private('one\ntwo\\nthree')
+        self.assertEqual(text(ordinary), r'one two\nthree')
+
     def test_wire_input_and_private_delivery(self):
         primary = self.bot.primary
         self.bot.notify(primary, b'notifytextmessage targetmode=1 invokerid=1 invokername=Ada '

@@ -50,11 +50,11 @@ def parse(message):
 
 
 def escape(s):
-    return s.replace('\\', '\\\\').replace('|', '\\p').replace('/', '\\/').replace(' ', '\\s')
+    return s.replace('\\', '\\\\').replace('|', '\\p').replace('/', '\\/').replace(' ', '\\s').replace('\n', '\\n')
 
 
 def unescape(s):
-    return re.sub(r'\\(.)', lambda m: {'s':' ', 'p':'|', '/':'/', '\\':'\\'}.get(m[1], ' '), s)
+    return re.sub(r'\\(.)', lambda m: {'s':' ', 'n':'\n', 'p':'|', '/':'/', '\\':'\\'}.get(m[1], ' '), s)
 
 
 def display_name(raw):
@@ -66,9 +66,10 @@ def clean(text):
     return ' '.join(''.join(c if c.isprintable() else ' ' for c in text if c not in '[]').split())
 
 
-def outgoing(mode, target, message):
+def outgoing(mode, target, message, *, multiline=False):
     # Stay below the text limit even with multi-byte nicknames.
-    text = clean(message)
+    # Only bot-authored help may span lines. Escape each LF on the query wire.
+    text = '\n'.join(map(clean, message.split('\n'))) if multiline else clean(message)
     if len(text.encode()) > 960:
         text = text.encode()[:950].decode('utf8', 'ignore') + '…'
     return mode, target, f'sendtextmessage targetmode={int(mode)} target={int(target)} msg={escape(text)}'
@@ -87,8 +88,8 @@ class Request:
     def reply(self, message):
         return outgoing(self.mode, self.target, message)
 
-    def private(self, message):
-        return outgoing(1, self.sender, message)
+    def private(self, message, *, multiline=False):
+        return outgoing(1, self.sender, message, multiline=multiline)
 
 
 class Commands:

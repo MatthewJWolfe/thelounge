@@ -30,10 +30,12 @@ HELP = {
     'timer': '!timer 5m pizza sets a chat alarm. Use !timer cancel to clear yours.',
     'tell': '!tell "Player One" hello delivers privately when online. DM the bot to keep your input private. !tell cancel clears yours.',
 }
-INDEX = ('Games • !pick !teams !captains !ready !countdown !roll !rolloff'
-         ' | Stats • !stats !seen !duo | Server • !ping !uptime !server'
-         ' | Personal • !afk !back !remind !timer !tell'
-         ' | Try !help teams. DM the bot for privacy. Time units s/m/h/d.')
+INDEX = ('Games • !pick !teams !captains !ready !countdown\n'
+         'Rolls • !roll !rolloff\n'
+         'Stats • !stats !seen !duo\n'
+         'Server • !ping !uptime !server\n'
+         'Personal • !afk !back !remind !timer !tell\n'
+         'Try !help teams. DM the bot for privacy. Time units s/m/h/d.')
 GAMES = {'pick', 'teams', 'captains', 'ready', 'rolloff'}
 
 
@@ -65,7 +67,7 @@ class Lounge:
     def answer(self, req):
         cmd, args = req.command, req.args
         if cmd == 'help':
-            return req.private(HELP.get(args.lower().lstrip('!'), INDEX))
+            return req.private(HELP.get(args.lower().lstrip('!'), INDEX), multiline=True)
         if args and cmd in {'afk','back','pick','captains','rolloff','ready','ping','server','uptime'}:
             raise Usage(HELP[cmd])
         if cmd in {'ping','uptime','server'}:
