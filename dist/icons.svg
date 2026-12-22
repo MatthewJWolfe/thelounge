@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="16" viewBox="0 0 224 16">
+<defs>
+<linearGradient id="metal" x2="1" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#bbb"/><stop offset="1" stop-color="#555"/></linearGradient>
+<linearGradient id="green"><stop stop-color="#afff87"/><stop offset="1" stop-color="#198320"/></linearGradient>
+<radialGradient id="blue" cx=".35" cy=".25" r=".8"><stop stop-color="#defaff"/><stop offset=".6" stop-color="#5da4cf"/><stop offset="1" stop-color="#13337b"/></radialGradient>
+<g id="box" stroke-width=".8"><rect x="2" y="1" width="10" height="13" rx="1" fill="url(#metal)" stroke="#333"/><path d="M4 2h6v4H4z" fill="white" stroke="#7f7f7f"/><path d="M5 3.5h4M5 5h4" stroke="#333"/><rect x="3" y="7" width="4" height="6" fill="url(#green)" stroke="#255225"/><path d="M8 8h3m-3 2h3" stroke="#444"/></g>
+<g id="ears" stroke="#333" stroke-width=".85"><path d="M3 10V7a5 5 0 0 1 10 0v4" stroke-width="2" fill="none"/><path d="M3 10V7a5 5 0 0 1 10 0v4" stroke="#ddd" fill="none"/><circle cx="8" cy="7" r="4" fill="url(#metal)"/><path d="M3 15a5 4 0 0 1 10 0z" fill="url(#metal)"/><path d="M2 7h2v4H2zM12 7h2v4h-2z" fill="#777"/><path d="M13 11l-4 2" fill="none"/></g>
+</defs>
+<circle cx="8" cy="8" r="7" fill="url(#blue)" stroke="#163d72"/><path d="M4 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#eee" stroke-width="1.5"/>
+<use href="#box" x="16"/><use href="#box" x="32"/>
+<path d="M39 9l4-2 4 2v3l-4 3-4-3z" fill="url(#blue)" stroke="#144972"/><path d="M41 11l2 2 3-4" stroke="white" fill="none"/>
+<use href="#ears" x="48"/><path d="M57 8l6 6m0-6-6 6" stroke="#9d0014" stroke-width="2"/>
+<path d="M67 7v7h10V7M65 8l7-6 7 6" fill="url(#metal)" stroke="#333"/><path d="M71 10h3v4h-3z" fill="#444"/>
+<use href="#ears" x="80"/>
+<path d="M98 1h9v11h-9zM102 4h9v11h-9z" stroke="#444" fill="url(#metal)"/><path d="M104 7h5m-5 2h5m-5 2h5" stroke="#235583"/>
+<path d="M125 7a5.5 5.5 0 1 0 0 4" fill="none" stroke="#207532" stroke-width="2"/><path d="M126 2v6h-6Z" fill="#398d32"/>
+<path d="M130 2h12v12h-12zM146 2h12v12h-12z" stroke="#444" fill="url(#metal)"/><path d="M132 8h8m-4-4v8M148 8h8" stroke="#222" stroke-width="2"/>
+<circle cx="166" cy="6" r="5" stroke="#555" fill="url(#blue)"/><path d="M170 10l5 5" stroke="#333" stroke-width="3"/>
+<path d="M178 2h12v9h-4l-4 3v-3h-4Z" stroke="#222" fill="url(#metal)"/><path d="M180 5h8m-8 2h8" stroke="#555"/>
+</svg>

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,noarchive">
 <title>The Lounge — TeamSpeak</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><script defer src="site.js"></script>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="site.js"></script>
 </head>
 <body>
 <header>
@@ -23,11 +23,31 @@
 </div>
 <img class="art" src="sound.svg" alt="">
 </section>
-<section id="channels" hidden>
-<div class="label tag">Server viewer</div>
-<h2>Channels<span>.</span></h2>
-<div class="tools"><span id="update" role="status">Connecting…</span><label><input type="checkbox" id="occupied"> Hide empty channels</label></div>
-<div id="rooms"></div>
+<section id="channels" hidden aria-label="Live channels">
+<div class="titlebar"><span class="ico orb"></span>TeamSpeak<button id="min" title="Minimize">─</button><button id="max" title="Maximize">□</button><a href="#home" title="Close viewer">×</a></div>
+<div class="panel">
+<div class="menus">
+<details><summary>Connections</summary><div><a target="_blank" rel="noopener" href="https://tmspk.gg/s/thelounge.to">Connect to The Lounge</a><button data-do="address">Copy server address</button><button data-do="reload">Refresh</button></div></details>
+<details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
+<details><summary>View</summary><div><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
+<details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
+<details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
+</div>
+<div class="bar">
+<a href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener" title="Connect to The Lounge"><span class="ico phones"></span></a>
+<button data-do="address" title="Copy server address"><span class="ico pages"></span></button><button data-do="reload" title="Refresh server"><span class="ico sync"></span></button>
+<button data-do="expand" title="Expand all"><span class="ico more"></span></button><button data-do="collapse" title="Collapse all"><span class="ico less"></span></button>
+<button data-do="find" title="Find channel or user"><span class="ico glass"></span></button>
+<label><input id="occupied" type="checkbox">Hide empty channels</label></div>
+<div class="tabs"><button data-do="root" title="Show server"><span class="ico phones"></span>The Lounge</button></div>
+<div id="rooms" class="inset" aria-label="Server tree">Connecting…</div>
+<div id="bottom">
+<div id="log" class="inset" aria-label="Viewer events"></div>
+<div class="tabs lower"><button data-do="latest" title="Jump to latest event"><img src="logo.svg" alt="">The Lounge</button><button id="chosen" data-do="jump" title="Show selected channel"><span class="ico chat"></span><span id="choice">Default</span></button></div>
+</div>
+<input type="search" id="search" aria-label="Find channel or user" placeholder="Find channel or user…">
+<div class="status"><span class="ico orb"></span><span id="update" role="status">Connecting…</span><span id="count"></span></div>
+</div>
 </section>
 </main>
 <footer>

@@ -10,21 +10,144 @@ function tag(type,text){
  el.textContent=text
  return el
 }
-function render(){
- const list=$('rooms')
- list.replaceChildren()
- if(!data)return
- for(const room of data){
-  if($('occupied').checked&&!room.users.length)continue
-  if(room.heading){list.append(tag('h3',room.name));continue}
-  const row=tag('div',''), names=tag('div','')
-  row.className='room'
-  for(const name of room.users)names.append(tag('span',name))
-  row.append(tag('b',room.name),names,tag('em',room.users.length))
-  list.append(row)
- }
- if(!list.childElementCount)list.append(tag('p','No users are connected right now.'))
+let selected='Default',folded=new Set(),snapshot='',lastOnline=null
+const pane=$('channels')
+function eventLine(message){
+ const log=$('log'),line=tag('div','')
+ line.append(tag('time','<'+toronto.format(new Date())+'>'),document.createTextNode(message))
+ log.append(line)
+ if(log.children.length>40)log.firstChild.remove()
+ log.scrollTop=log.scrollHeight
 }
+function ico(name){
+ const icon=tag('span','')
+ icon.className='ico '+name
+ return icon
+}
+async function badge(encoded,button){
+ try{
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+  const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}))
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=16
+  canvas.getContext('2d').drawImage(bitmap,0,0,16,16)
+  bitmap.close()
+  button.append(canvas)
+ }catch{}
+}
+function render(){
+ const list=$('rooms'),query=$('search').value.trim().toLowerCase()
+ const focused=list.contains(document.activeElement)?document.activeElement.dataset.key:null
+ list.replaceChildren()
+ if(!data){list.textContent='Waiting for the server…';return}
+ const rows=data.map((room,index)=>({...room,index,children:[]}))
+ const roots=[]
+ for(const row of rows){
+  if(row.parent>=0&&row.parent<row.index)rows[row.parent].children.push(row)
+  else roots.push(row)
+ }
+ const filter=$('occupied').checked
+ const visible=row=>{
+  const match=[row.name,...row.users].some(s=>s.toLowerCase().includes(query))
+  return (match&&(!filter||row.users.length))||row.children.some(visible)
+ }
+ const root=tag('button','The Lounge')
+ root.className='node'
+ root.prepend(ico('server'))
+ const mark=document.createElement('img')
+ mark.src='logo.svg';mark.alt=''
+ root.append(mark);root.dataset.do='root'
+ list.append(root)
+ function branch(parent,entries){
+  const ul=tag('ul','')
+  for(const row of entries){
+   if(!row.person&&!visible(row))continue
+   const li=tag('li',''),bar=tag('div',''),btn=tag('button','')
+   const key=row.index+'-'+row.name
+   const nested=row.children.filter(visible)
+   for(const [i,name] of row.users.entries()){
+    if(query&&!row.name.toLowerCase().includes(query)&&!name.toLowerCase().includes(query))continue
+    nested.push({name,index:key+'-'+i,person:true,users:[],children:[]})
+   }
+   bar.className='branch'
+   btn.className='node'+(row.heading?' rule':'')+(selected===row.name&&!row.heading&&!row.person?' selected':'')
+   btn.dataset.key=key
+   btn.title=row.name||'Channel separator'
+   if(!row.heading)btn.append(ico(row.person?'person':'channel'))
+   if(row.name)btn.append(tag('span',row.name))
+   if(row.icon)badge(row.icon,btn)
+   if(row.default)btn.append(ico('house'))
+   if(!row.heading&&!row.person){
+    btn.onclick=()=>{
+     selected=row.name
+     $('choice').textContent=selected
+     list.querySelector('.selected')?.classList.remove('selected')
+     btn.classList.add('selected')
+    }
+   }else if(row.person){
+    btn.onclick=()=>{ $('search').value=row.name;render() }
+   }else btn.disabled=true
+   bar.append(btn);li.append(bar);ul.append(li)
+   if(nested.length){
+    const twist=tag('button','')
+    twist.className='toggle'
+    twist.dataset.key='t'+key
+    bar.prepend(twist)
+    const subtree=branch(li,nested)
+    function toggle(closed){
+     subtree.hidden=closed
+     twist.textContent=closed?'+':'−'
+     twist.title=(closed?'Expand ':'Collapse ')+(row.name||'group')
+     twist.setAttribute('aria-expanded',String(!closed))
+    }
+    toggle(!query&&folded.has(key))
+    twist.onclick=()=>{
+     if(subtree.hidden)folded.delete(key)
+     else folded.add(key)
+     toggle(!subtree.hidden)
+    }
+    btn.ondblclick=twist.onclick
+   }
+  }
+  parent.append(ul)
+  return ul
+ }
+ if(!branch(list,roots).childElementCount)list.append(tag('p',query?'No matches.':'No users connected.'))
+ if(focused)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.key===focused)?.focus({preventScroll:true})
+}
+function closeMenus(){
+ for(const menu of pane.querySelectorAll('details'))menu.open=false
+}
+document.addEventListener('click',ev=>{
+ const current=ev.target.closest('summary')?.parentElement
+ for(const menu of pane.querySelectorAll('details'))if(current!==menu)menu.open=false
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()})
+$('min').onclick=()=>pane.classList.toggle('min')
+$('max').onclick=()=>{pane.classList.remove('min');pane.classList.toggle('max')}
+$('search').oninput=render
+pane.addEventListener('click',async e=>{
+ const action=e.target.closest('[data-do]')?.dataset.do
+ if(!action)return
+ switch(action){
+  case 'address':case 'bookmark':{
+   const value=action==='address'?'thelounge.to':'https://ts.thelounge.to/#channels'
+   try{await navigator.clipboard.writeText(value);eventLine('Copied '+value)}
+   catch{window.prompt('Copy',value)}
+   break
+  }
+  case 'expand':folded.clear();render();break
+  case 'collapse':for(const t of document.querySelectorAll('.toggle[aria-expanded="true"]'))t.click();break
+  case 'root':$('search').value='';$('occupied').checked=false;folded.clear();render();break
+  case 'activity':$('bottom').hidden=!$('bottom').hidden;break
+  case 'clear':$('log').replaceChildren();break
+  case 'latest':$('log').scrollTop=$('log').scrollHeight;break
+  case 'jump':$('search').value='';$('occupied').checked=false;folded.clear();render();$('rooms').querySelector('.selected')?.scrollIntoView({block:'nearest'});break
+  case 'find':$('search').focus();$('search').select();break
+  case 'reload':eventLine('Refreshing The Lounge…');refresh();break
+  case 'help':$('bottom').hidden=false;eventLine('Read-only viewer. Use + and − to open or close branches. Search by room or nickname.');eventLine('The tree refreshes every 15 seconds. Join TeamSpeak to talk or send messages.');break
+ }
+})
 async function refresh(){
  if(busy||document.hidden)return
  busy=true
@@ -36,18 +159,33 @@ async function refresh(){
   $('total').textContent=total
   $('state').textContent='Online'
   $('dot').className='online'
-  $('update').textContent=total+' online · Updated '+toronto.format(new Date())+' ET'
+  $('update').textContent='Connected · '+toronto.format(new Date())+' ET'
+  $('count').textContent=total+' online'
+  const next=JSON.stringify(data)
+  if(lastOnline===null){
+   eventLine('Connected to The Lounge.')
+   eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')
+  }else if(lastOnline!==total)eventLine('The Lounge · '+total+' online')
+  else if(snapshot!==next)eventLine('Channel activity updated.')
+  lastOnline=total
+  if(snapshot!==next){snapshot=next;render()}
  }catch{
+  if(lastOnline!==null||!$('log').childElementCount)eventLine('Server unavailable. Retrying…')
+  lastOnline=null
+  snapshot=''
+  $('count').textContent=''
   data=null
+  render()
   $('state').textContent='Unavailable'
   $('total').textContent='—'
   $('dot').className=''
   $('update').textContent='Live viewer unavailable. Retrying shortly.'
- }finally{busy=false;render()}
+ }finally{busy=false}
 }
 function route(){
  const viewing=location.hash==='#channels'
  $('channels').hidden=!viewing
+ if(viewing)pane.classList.remove('min')
  $('home').hidden=viewing
  for(const link of document.querySelectorAll('nav a')){
   if(link.hash===(viewing?'#channels':'#home'))link.setAttribute('aria-current','page')
