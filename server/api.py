@@ -1,5 +1,6 @@
 """Loopback only. A single reader feeds both snapshots and browser streams."""
-from collections import deque
+from collections import defaultdict, deque
+from datetime import date, timedelta
 import json
 import socket
 import re
@@ -21,6 +22,54 @@ def split_snapshot(raw):
             json.dumps(history).encode() if isinstance(history,list) else None,profiles,activity)
 
 
+def community_history(history, profiles):
+    """Count only Client List identities. Live profile aliases are not extra users."""
+    if history is None:
+        return None
+    totals = defaultdict(lambda: [0, 0])
+    present = defaultdict(set)
+    timed = total = 0
+    today = None
+    for row in json.loads(history):
+        ref = row.get('profile')
+        series = profiles.get(ref, {}).get('timeline')
+        if not series:
+            return None  # A partial snapshot would understate the community totals.
+        today = date.fromisoformat(series['today'])
+        timed += series['timed']
+        total += series['total']
+        for stamp, joins, seconds in series['days']:
+            totals[stamp][0] += joins
+            totals[stamp][1] += seconds
+            # A daily record also covers sessions continuing past midnight.
+            present[date.fromisoformat(stamp)].add(ref)
+
+    # Distinct users are non-additive. Count the union separately for each
+    # bar and each visible page, keeping every identity inside the service.
+    users = {}
+    for period, size in [('day', 7), ('week', 8), ('month', 12), ('year', 5)]:
+        bars, pages = defaultdict(set), defaultdict(set)
+        for d, refs in present.items():
+            if period == 'day':
+                start, age = d, (today - d).days
+            elif period == 'week':
+                start = d - timedelta(days=d.weekday())
+                age = (today - start).days // 7
+            elif period == 'month':
+                start = d.replace(day=1)
+                age = (today.year - d.year)*12 + today.month - d.month
+            else:
+                start, age = d.replace(month=1, day=1), today.year - d.year
+            bars[start.isoformat()].update(refs)
+            pages[age // size].update(refs)
+        users[period] = dict(size=size, bars={k: len(v) for k, v in bars.items()},
+                             pages={k: len(v) for k, v in pages.items()})
+    return json.dumps(dict(today=today.isoformat() if today else None, total=total,
+                           timed=timed, users=users,
+                           days=[[k, *v] for k, v in sorted(totals.items())]),
+                      separators=(',', ':')).encode()
+
+
 class Hub:
     def __init__(self):
         self.condition=threading.Condition()
@@ -29,6 +78,21 @@ class Hub:
         self.activity=deque(maxlen=40)
         self.data=self.history=None
         self.baseline=0
+        self.chart_lock=threading.Lock()
+        self.chart_version=-1
+        self.chart=None
+
+    def community(self):
+        # Compute once on demand per snapshot, without holding the stream lock.
+        with self.chart_lock:
+            with self.condition:
+                if self.data is None:
+                    return None
+                version,history,profiles=self.version,self.history,self.profiles
+            if self.chart_version!=version:
+                self.chart=community_history(history,profiles)
+                self.chart_version=version
+            return self.chart
 
     def get(self,previous=0,ref=None):
         with self.condition:
@@ -111,6 +175,8 @@ class API(BaseHTTPRequestHandler):
             streams.release()
 
     def do_GET(self):
+        if self.path=='/api/channels?community=1':
+            return self.reply(hub.community())
         if self.path=='/api/channels?events=1':
             return self.events()
         match=re.fullmatch(r'/api/channels\?stats=([0-9a-f]{24})',self.path)

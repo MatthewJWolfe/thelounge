@@ -12,11 +12,12 @@ function bucketDate(iso,period,step=0){
 }
 function historySeries(source,chart){
  const {days,today}=source,{period,metric}=chart
- const size=historyBins[period]
+ const unique=source.users?.[period]
+ const size=unique?.size||historyBins[period]
  const start=days[0]?.[0]||today
- const last=days.at(-1)?.[0]||today
+ const last=unique?today:days.at(-1)?.[0]||today
  const totals=new Map()
- for(const row of days){
+ if(metric!==3)for(const row of days){
   const key=bucketDate(row[0],period)
   totals.set(key,(totals.get(key)||0)+row[metric])
  }
@@ -24,9 +25,9 @@ function historySeries(source,chart){
  const bars=Array.from({length:size},(_,i)=>{
   const key=bucketDate(end,period,i-size+1)
   const through=bucketDate(bucketDate(key,period,1),'day',-1)
-  return {key,through:through>today?today:through,value:totals.get(key)||0,known:through>=start}
+  return {key,through:through>today?today:through,value:metric===3?unique?.bars[key]||0:totals.get(key)||0,known:through>=start}
  })
- return {bars,earlier:bars[0].key>start,total:bars.reduce((sum,b)=>sum+b.value,0)}
+ return {bars,earlier:bars[0].key>start,total:metric===3?unique?.pages[chart.offset]||0:bars.reduce((sum,b)=>sum+b.value,0)}
 }
 function dateLabel(iso,period,axis=false){
  const [year,month,day]=iso.split('-').map(Number)
@@ -37,44 +38,51 @@ function dateLabel(iso,period,axis=false){
  return m+' '+day+', '+year
 }
 function graphScale(max,metric){
- const unit=metric===1?1:max>=7200?3600:max>=120?60:1
- const suffix=metric===1?'':unit===3600?'h':unit===60?'m':'s'
+ const unit=metric!==2?1:max>=7200?3600:max>=120?60:1
+ const suffix=metric!==2?'':unit===3600?'h':unit===60?'m':'s'
  const raw=Math.max(1,max/unit/4),power=10**Math.floor(Math.log10(raw))
  const step=[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=raw&&Number.isInteger(n))
  const ticks=Math.max(1,Math.ceil(max/(unit*step)))
  return {ticks,top:ticks*step*unit,label:n=>(n*step).toLocaleString()+suffix}
 }
 function historyValue(n,metric){
+ if(metric===3)return n.toLocaleString()+(n===1?' unique user':' unique users')
  if(metric===1)return n.toLocaleString()+(n===1?' connection':' connections')
  const h=Math.floor(n/3600),m=Math.floor(n/60)%60,s=n%60
  return [h?h.toLocaleString()+'h':'',m?m+'m':'',s||!n?s+'s':''].filter(Boolean).join(' ')
 }
 function drawTimeline(view){
  const source=view.stats.timeline,c=view.chart
+ const scope=view.community?'community':'profile'
+ const el=name=>$(scope+'Timeline').querySelector('.history'+name)
  const {period,metric}=c
- $('historyPeriod').value=period
- $('historyJoins').setAttribute('aria-pressed',String(metric===1))
- $('historyTime').setAttribute('aria-pressed',String(metric===2))
- const plot=$('historyPlot')
- const signature=JSON.stringify([source,period,metric,c.offset])
+ el('Period').value=period
+ el('Joins').setAttribute('aria-pressed',String(metric===1))
+ el('Time').setAttribute('aria-pressed',String(metric===2))
+ el('Users').setAttribute('aria-pressed',String(metric===3))
+ const plot=el('Plot')
+ const signature=JSON.stringify([source,view.loading,period,metric,c.offset])
  if(c.signature===signature)return
  c.signature=signature
  const focused=plot.contains(document.activeElement)
- const {bars,earlier,total}=historySeries(source||{days:[],today:'2000-01-01'},c)
- const available=!!source?.days.length&&(metric===1||source.timed>0)
- $('historyPrev').disabled=!available||!earlier
- $('historyNext').disabled=$('historyLatest').disabled=!c.offset||!available
+ const {bars,earlier,total}=historySeries(source?.today?source:{days:[],today:'2000-01-01'},c)
+ const available=!!source?.days.length&&(metric!==2||source.timed>0)
+ el('Prev').disabled=!available||!earlier
+ el('Next').disabled=el('Latest').disabled=!c.offset||!available
  const rangeType=period==='week'?'day':period
- $('historyDates').textContent=available?dateLabel(bars[0].key,rangeType)+' – '+dateLabel(bars.at(-1).through,rangeType):'History'
- $('historySum').textContent=available?'Total '+historyValue(total,metric):''
- $('historyPoint').textContent=''
- $('profileSince').textContent='Toronto time'+(period==='week'?' · Weeks start Monday':'')
+ el('Dates').textContent=available?dateLabel(bars[0].key,rangeType)+' – '+dateLabel(bars.at(-1).through,rangeType):'History'
+ el('Sum').textContent=available?'Total '+historyValue(total,metric):''
+ el('Point').textContent=''
+ $(scope+'Since').textContent='Toronto time'+(period==='week'?' · Weeks start Monday':'')
  const dated=source?.days.reduce((sum,d)=>sum+d[1],0)||0
- $('profileHint').textContent=source?(metric===1?dated:source.timed).toLocaleString()+' of '+source.total.toLocaleString()+
-  (metric===1?' lifetime connections have dates.':' lifetime connections have recorded durations.'):''
+ const count=metric===2?source?.timed:dated
+ const coverage=source?count.toLocaleString()+' of '+source.total.toLocaleString()+
+  (metric===2?' lifetime connections have recorded durations.':' lifetime connections have dates.'):''
+ $(scope+'Hint').textContent=coverage+(source&&metric===3?' Each identity counts once per bar and once in the range total.':'')
  plot.replaceChildren()
  if(!available){
-  const msg=tag('span',!source?'History is temporarily unavailable.':metric===2?'No dated session durations are available.':'No dated connections are available for this client.')
+  const msg=tag('span',view.loading?'Loading history…':!source?'History is temporarily unavailable.':
+   metric===2?'No dated session durations are available.':'No dated connections are available.')
   msg.className='historyBlank'
   plot.append(msg)
   return
@@ -93,7 +101,7 @@ function drawTimeline(view){
  function highlight(i){
   c.index=i
   for(const [j,btn] of buttons.entries())btn.setAttribute('aria-pressed',String(i===j))
-  $('historyPoint').textContent=buttons[i].title
+  el('Point').textContent=buttons[i].title
  }
  for(const [i,b] of bars.entries()){
   const btn=tag('button',''),column=tag('span',''),tick=tag('span',dateLabel(b.key,period,true))
@@ -118,15 +126,29 @@ function drawTimeline(view){
  highlight(Math.min(c.index??bars.length-1,bars.length-1))
  if(focused)buttons[c.index].focus({preventScroll:true})
 }
-function changeHistory(changes){
- const v=profileView
- if(!v?.stats)return
- Object.assign(v.chart,{index:null},changes)
- drawTimeline(v)
+
+function bindTimeline(scope,getView){
+ const root=$(scope+'Timeline')
+ root.append($('historyTemplate').content.cloneNode(true))
+ const el=name=>root.querySelector('.history'+name)
+ function change(changes){
+  const v=getView()
+  if(!v?.stats)return
+  Object.assign(v.chart,{index:null},changes)
+  drawTimeline(v)
+ }
+ el('Period').onchange=e=>change({period:e.target.value,offset:0})
+ el('Joins').onclick=()=>change({metric:1})
+ el('Time').onclick=()=>change({metric:2})
+ if(scope==='community'){
+  el('Users').hidden=false
+  el('Users').onclick=()=>change({metric:3})
+ }
+ el('Prev').onclick=()=>change({offset:getView().chart.offset+1})
+ el('Next').onclick=()=>change({offset:Math.max(0,getView().chart.offset-1)})
+ el('Latest').onclick=()=>change({offset:0})
 }
-$('historyPeriod').onchange=e=>changeHistory({period:e.target.value,offset:0})
-$('historyJoins').onclick=()=>changeHistory({metric:1})
-$('historyTime').onclick=()=>changeHistory({metric:2})
-$('historyPrev').onclick=()=>changeHistory({offset:profileView.chart.offset+1})
-$('historyNext').onclick=()=>changeHistory({offset:Math.max(0,profileView.chart.offset-1)})
-$('historyLatest').onclick=()=>changeHistory({offset:0})
+if(typeof document!=='undefined'){
+ bindTimeline('profile',()=>profileView)
+ bindTimeline('community',()=>communityView)
+}

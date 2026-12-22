@@ -214,8 +214,13 @@ summary::-webkit-details-marker{display:none}
 @media(max-width:500px){.clientTools{gap:4px}.clientTools label:first-child{display:none}}
 
 /* Community Stats */
-#communityWindow{width:min(568px,97vw);height:min(565px,94dvh);font-variant-numeric:tabular-nums}
+#communityWindow{width:min(568px,97vw);height:min(605px,94dvh);font-variant-numeric:tabular-nums}
 #channels #communityWindow .body{padding:9px 12px 12px;gap:9px;container-type:inline-size}
+#communityOverview,#communityHistory{display:flex;flex:1;gap:8px;flex-direction:column;min-height:min-content;margin-top:-9px}
+#communityOverview{box-shadow:var(--raised);padding:9px}
+#communityHistory{min-height:310px}
+#communityHint,#communitySince{font-size:11px;color:#303030}
+#communitySince{margin-top:-4px}
 .communitySummary{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #communityWindow fieldset{border:2px groove #fff;margin:0;padding:7px 10px 10px;min-width:0}
 #communityWindow legend{padding:0 4px}
@@ -298,42 +303,43 @@ summary::-webkit-details-marker{display:none}
 #profileCoverage{margin-top:6px;text-align:right}
 #profileWindow[data-layout=archive] #profileNotice{line-height:1.5}
 
-/* Client Stats — Toronto calendar history */
+/* Shared Toronto calendar history */
 #profileWindow .body{container-type:inline-size}
-#profileTimeline{display:flex;flex-direction:column;flex:1;min-height:230px;padding:3px;overflow:visible;font-variant-numeric:tabular-nums}
-.historyTools,.historyTools>div,.historyRange,#historyReadout{display:flex;align-items:center}
+.timeline{display:flex;flex-direction:column;flex:1;min-height:230px;padding:3px;overflow:visible;font-variant-numeric:tabular-nums}
+.historyTools,.historyTools>div,.historyRange,.historyReadout{display:flex;align-items:center}
 .historyTools,.historyRange{background:var(--face);padding:6px;gap:6px;flex-wrap:wrap}
 .historyTools{justify-content:space-between;border-bottom:1px solid #888}
 #channels :is(.historyTools,.historyRange) button{background:var(--face);box-shadow:var(--raised);padding:4px 9px;min-height:25px;justify-content:center}
 #channels :is(.historyTools,.historyRange) button:is(:active,[aria-pressed=true]){box-shadow:var(--sunken);background:#f4f3ef;color:#16233b}
 #channels .historyTools button[aria-pressed=true]{font-weight:600}
-#historyPeriod{min-width:96px;color:black;background:white;box-shadow:var(--sunken);height:25px;font:inherit;padding:2px 6px;border:0}
+.historyPeriod{min-width:96px;color:black;background:white;box-shadow:var(--sunken);height:25px;font:inherit;padding:2px 6px;border:0}
 .historyRange{border-top:1px solid white;flex-wrap:nowrap}
-#historyDates{flex:1;text-align:center;color:#16233b;font-weight:600}
+.historyDates{flex:1;text-align:center;color:#16233b;font-weight:600}
 #channels .historyRange button:disabled{color:#777;cursor:default;text-shadow:1px 1px #fff}
 #channels .historyRange button:not(:last-child){font-size:10px;width:24px;padding:0}
-#historyPlot{display:flex;position:relative;min-height:75px;flex:1;margin:17px 10px 25px 43px}
+.historyPlot{display:flex;position:relative;min-height:75px;flex:1;margin:17px 10px 25px 43px}
+#communityTimeline .historyPlot{margin-left:50px}
 .historyGrid{position:absolute;inset:0;pointer-events:none;border-left:1px solid #898989}
 .historyGrid div{position:absolute;width:100%;height:1px;background:#dde1e7}
 .historyGrid div:first-child{background:#898989}
 .historyGrid span{position:absolute;right:100%;padding-right:5px;transform:translateY(-50%);font-size:11px;color:#444}
-#channels #historyPlot button{position:relative;flex:1;justify-content:center;align-items:flex-end;height:100%}
-#channels #historyPlot button[aria-pressed=true]{background:#d04a0210}
+#channels .historyPlot button{position:relative;flex:1;justify-content:center;align-items:flex-end;height:100%}
+#channels .historyPlot button[aria-pressed=true]{background:#d04a0210}
 .historyColumn{background:var(--ink);width:62%;max-width:60px}
 [aria-pressed=true]>.historyColumn{background:var(--accent)}
 .historyTick{position:absolute;top:100%;padding-top:4px;font-size:11px;white-space:nowrap}
 .unrecorded .historyTick{color:#737373}
 .unrecorded:before{content:'–';color:#888;font-size:11px}
 .historyBlank{margin:auto 0 auto -33px;text-align:center;flex:1;color:#444}
-#historyReadout{justify-content:space-between;border-top:1px solid #ccc;background:#f6f6f6;color:#16233b;padding:6px 8px;gap:3px 8px;flex-wrap:wrap}
-#historySum{margin-left:auto}
+.historyReadout{justify-content:space-between;border-top:1px solid #ccc;background:#f6f6f6;color:#16233b;padding:6px 8px;gap:3px 8px;flex-wrap:wrap}
+.historySum{margin-left:auto}
 @container (max-width:375px){
  #channels .profileTabs button{padding-inline:7px}
  #channels .historyTools button{padding-inline:6px}
- .historyTools>div{flex:1}
+ .historyTools>div{flex:1;flex-wrap:wrap}
  .historyTools>div button{flex:auto;white-space:nowrap}
  .historyRange{gap:3px;font-size:11px}
  #channels .historyRange button:last-child{padding-inline:5px}
- #historyPlot button:nth-child(odd):not(:last-child) .historyTick{visibility:hidden}
- #profileTimeline{min-height:275px}
+ .historyPlot button:nth-child(odd):not(:last-child) .historyTick{visibility:hidden}
+ .timeline{min-height:275px}
 }

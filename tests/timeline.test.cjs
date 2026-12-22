@@ -42,3 +42,21 @@ test('axis handles zero and large values without clipping',()=>{
   }
  }
 })
+test('server bars use distinct counts, including a deduplicated total over the page',()=>{
+ const users={day:{size:7,bars:{'2025-12-28':1,'2025-12-29':1,'2025-12-31':1,'2026-01-01':1},pages:{0:2,1:1}},
+              week:{size:8,bars:{'2025-12-22':1,'2025-12-29':2},pages:{0:2}}}
+ const server={...source,users,today:'2026-01-04'}
+ const get=(period,metric=3,offset=0)=>env.historySeries(server,{period,metric,offset})
+ assert.equal(get('day').bars.at(-1).key,server.today)
+ assert.equal(get('day').bars.at(-1).value,0)
+ assert.equal(get('day').bars.reduce((n,b)=>n+b.value,0),3)
+ assert.equal(get('day').total,2)
+ assert.equal(get('day',3,1).total,1)
+ assert.equal(get('week').total,2)
+ assert.equal(get('week').bars.at(-1).value,2)
+ assert.equal(get('week',1).total,4)
+ assert.equal(get('week',2).total,1090)
+ assert.equal(env.historyValue(1,3),'1 unique user')
+ assert.equal(env.historyValue(4,3),'4 unique users')
+ assert.equal(env.graphScale(3600,3).label(1),(1000).toLocaleString())
+})

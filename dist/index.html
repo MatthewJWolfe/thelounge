@@ -6,13 +6,13 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=356fa4929851">
+<link rel="stylesheet" href="viewer.css?v=057e531ea4b1">
 <script defer src="windows.js?v=22841b8e0b46"></script>
-<script defer src="info.js?v=88899e07efe5"></script>
+<script defer src="info.js?v=6f944939b5f8"></script>
 <script defer src="site.js?v=072947b0d813"></script>
 <script defer src="clients.js?v=56701d9a7a79"></script>
-<script defer src="community.js?v=05c6d8a88d87"></script>
-<script defer src="timeline.js?v=caedec993774"></script>
+<script defer src="community.js?v=b16129ebf127"></script>
+<script defer src="timeline.js?v=5018e6011a74"></script>
 </head>
 <body>
 <header>
@@ -106,26 +106,7 @@
 </table>
 <div id="profileEmpty"></div>
 </div>
-<div id="profileTimeline" class="inset" hidden>
-<div class="historyTools">
-<select id="historyPeriod" aria-label="Group history by">
-<option value="day">Daily</option><option value="week">Weekly</option>
-<option value="month">Monthly</option><option value="year">Yearly</option>
-</select>
-<div role="group" aria-label="History metric">
-<button id="historyJoins" aria-pressed="true">Connections</button>
-<button id="historyTime" aria-pressed="false">Time connected</button>
-</div>
-</div>
-<div class="historyRange">
-<button id="historyPrev" aria-label="Previous period" title="Previous period">◀</button>
-<span id="historyDates"></span>
-<button id="historyNext" aria-label="Next period" title="Next period">▶</button>
-<button id="historyLatest">Latest</button>
-</div>
-<div id="historyPlot" role="group" aria-label="Connection history graph"></div>
-<div id="historyReadout"><span id="historyPoint"></span><b id="historySum"></b></div>
-</div>
+<div id="profileTimeline" class="inset timeline" hidden></div>
 <div id="profileHint"></div>
 </div>
 <div class="profileFoot"><span id="profileSince"></span><button class="close" data-win="close">Close</button></div>
@@ -191,6 +172,11 @@
 <dt>First connection</dt><dd id="communityFirst">—</dd>
 </dl></fieldset>
 </div>
+<div class="profileTabs" role="group" aria-label="Community statistics">
+<button id="overviewTab" aria-pressed="true" aria-controls="communityOverview">Overview</button>
+<button id="communityHistoryTab" aria-pressed="false" aria-controls="communityHistory">History</button>
+</div>
+<div id="communityOverview">
 <fieldset id="communityChart"><legend>New clients by year</legend>
 <div class="inset"><div id="communityYears" role="list" aria-label="First connections by Toronto calendar year"></div></div>
 </fieldset>
@@ -204,6 +190,12 @@
 <tbody id="communityLeaders"></tbody></table>
 </div>
 <div id="communityNote" role="status">Loading community history…</div>
+</div>
+<div id="communityHistory" hidden>
+<div id="communityTimeline" class="inset timeline"></div>
+<div id="communityHint"></div>
+<div id="communitySince"></div>
+</div>
 <div class="communityFoot"><button data-do="clients"><span class="ico clientListIcon"></span>Client List</button><button class="close" data-win="close">Close</button></div>
 </div>
 </dialog>
@@ -215,4 +207,25 @@
 <div><div class="label">Location</div><strong>Toronto, Canada</strong></div>
 <div><div class="label">Local time</div><strong id="clock"></strong></div>
 </footer>
+<template id="historyTemplate">
+<div class="historyTools">
+<select class="historyPeriod" aria-label="Group history by">
+<option value="day">Daily</option><option value="week">Weekly</option>
+<option value="month">Monthly</option><option value="year">Yearly</option>
+</select>
+<div role="group" aria-label="History metric">
+<button class="historyJoins" aria-pressed="true">Connections</button>
+<button class="historyTime" aria-pressed="false">Time connected</button>
+<button class="historyUsers" aria-pressed="false" hidden>Unique users</button>
+</div>
+</div>
+<div class="historyRange">
+<button class="historyPrev" aria-label="Previous period" title="Previous period">◀</button>
+<span class="historyDates"></span>
+<button class="historyNext" aria-label="Next period" title="Next period">▶</button>
+<button class="historyLatest">Latest</button>
+</div>
+<div class="historyPlot" role="group" aria-label="Connection history graph"></div>
+<div class="historyReadout"><span class="historyPoint"></span><b class="historySum"></b></div>
+</template>
 </body></html>

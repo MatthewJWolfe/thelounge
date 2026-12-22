@@ -91,6 +91,7 @@ function drawLeaders(){
 }
 
 function drawCommunity(failed=false){
+ loadCommunityHistory()
  if(!communityWindow.open)return
  drawActivity()
  const totals=communityTotals(clients||[],Date.now()/1000)
@@ -110,4 +111,51 @@ $('communitySort').onchange=drawLeaders
 communityWindow.addEventListener('close',()=>{
  if(!needsHistory())clients=null
  $('communityLeaders').replaceChildren()
+})
+
+const communityView={community:true,stats:{},chart:{period:'day',metric:1,offset:0}}
+let historyRequest=null
+function communityTab(history){
+ $('communityOverview').hidden=history
+ $('communityHistory').hidden=!history
+ $('overviewTab').setAttribute('aria-pressed',String(!history))
+ $('communityHistoryTab').setAttribute('aria-pressed',String(history))
+ if(history)loadCommunityHistory()
+}
+$('overviewTab').onclick=()=>communityTab(false)
+$('communityHistoryTab').onclick=()=>communityTab(true)
+
+async function loadCommunityHistory(){
+ if(!communityWindow.open||$('communityHistory').hidden||historyRequest||document.hidden)return
+ const view=communityView
+ const controller=historyRequest=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),14000)
+ try{
+  if(!view.stats.timeline){
+   view.loading=true
+   drawTimeline(view)
+  }
+  const res=await fetch(endpoint+'?community=1',{cache:'no-store',credentials:'omit',signal:controller.signal})
+  if(!res.ok)throw Error()
+  const source=await res.json()
+  if(!source.users||!Array.isArray(source.days))throw Error()
+  if(historyRequest===controller)view.stats.timeline=source
+ }catch{
+  if(historyRequest===controller)view.stats.timeline=null
+ }finally{
+  clearTimeout(timeout)
+  if(historyRequest===controller){
+   historyRequest=null
+   view.loading=false
+   drawTimeline(view)
+  }
+ }
+}
+communityWindow.addEventListener('close',()=>{
+ if(communityWindow.open)return
+ historyRequest?.abort()
+ historyRequest=null
+ communityView.stats={}
+ communityView.chart={period:'day',metric:1,offset:0}
+ communityTab(false)
 })

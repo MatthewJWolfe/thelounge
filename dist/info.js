@@ -302,7 +302,7 @@ function clearProfile(){
  $('profileHistory').hidden=true
  $('profileContent').hidden=true
  $('profileRows').replaceChildren()
- $('historyPlot').replaceChildren()
+ $('profileTimeline').querySelector('.historyPlot')?.replaceChildren()
  $('adminOf').textContent=''
  $('profileSince').textContent=''
 }
