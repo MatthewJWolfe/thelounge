@@ -102,7 +102,7 @@ class Bot:
                       for r in self.primary.run('channellist')}
         for room, session in list(self.rooms.items()):
             if room in self.names:
-                session.rename(self.names[room])
+                session.rename('lounge' if session is self.primary else self.names[room])
 
     def notify(self, session, line, primary):
         if line.startswith(b'notifytextmessage '):

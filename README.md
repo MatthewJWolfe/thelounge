@@ -131,7 +131,7 @@ Use `!roll 100` in server chat or an occupied voice channel's text chat. Both en
 
 Each draw combines a fresh Intel RDSEED sample exposed by the AWS host with independent operating system randomness. Rejection sampling discards values above the maximum. The bot refuses a roll if it cannot obtain hardware entropy. It does not send player data to a randomness provider.
 
-Each listener uses the channel name followed by ` bot` and follows channel renames. Names over 30 characters are shortened in the middle. If a nickname is taken, the listener adds the channel ID before the suffix.
+The server and default channel listener is named `lounge bot`. Each other listener uses the channel name followed by ` bot` and follows channel renames. Names over 30 characters are shortened in the middle. If a nickname is taken, the listener adds the channel ID before the suffix.
 
 The bot uses the existing local adapter and shared query pacing. A primary session follows server chat and the default channel. Join and move events trigger a listener in each additional occupied room. A newly occupied channel can take a few seconds to attach. Empty rooms are released after a short grace period. A 90-second membership check recovers missed events. The service accepts one command per client every two seconds and up to eight per six seconds across all chats. It discards ordinary messages and writes no chat contents to its own logs.
 
@@ -139,7 +139,7 @@ For this x86-64 deployment, install the Python files and compile the helper in t
 
 ### Chat command guide
 
-Use `!help` for the list or `!help teams` for an example. Commands work in server chat, occupied channel chat and private chat with a bot. Your original message is visible to everyone in the chat where you type it. **DM a bot for private input**, especially for messages and reminders. A private reply may come from the default channel bot.
+Use `!help` for the list or `!help teams` for an example. Commands work in server chat, occupied channel chat and private chat with a bot. Your original message is visible to everyone in the chat where you type it. **DM a bot for private input**, especially for messages and reminders. A private reply may come from `lounge bot`.
 
 | Example | Result |
 | --- | --- |

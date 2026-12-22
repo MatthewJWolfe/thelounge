@@ -110,11 +110,24 @@ class Rolls(unittest.TestCase):
 
 class ListenerNames(unittest.TestCase):
     def test_channel_names(self):
-        self.assertEqual(bot_name('Default'), 'Default bot')
+        self.assertEqual(bot_name('General'), 'General bot')
         self.assertEqual(bot_name('Fat Guard'), 'Fat Guard bot')
         self.assertEqual(bot_name('2014-2026'), '2014-2026 bot')
         self.assertEqual(bot_name('There is always a lighthouse'), 'There is always…lighthouse bot')
         self.assertLessEqual(len(bot_name('x'*40, ' #123')), 30)
+
+    def test_primary_keeps_its_name_when_default_channel_changes(self):
+        bot = Bot(lambda: 1)
+        primary = bot.primary = Session.__new__(Session)
+        primary.room = 1
+        primary.run = Mock(side_effect=[[dict(cid='1', channel_name='Default')], [],
+                                        [dict(cid='1', channel_name='Lobby')]])
+        bot.rooms[1] = primary
+        bot.refresh_names()
+        bot.refresh_names()
+        updates = [c.args[0] for c in primary.run.call_args_list if c.args[0].startswith('clientupdate')]
+        self.assertEqual(updates, ['clientupdate client_nickname='+escape('lounge bot')])
+        self.assertEqual(bot.names[1], 'Lobby')
 
     def test_follows_renames_without_changing_other_rooms(self):
         bot = Bot(lambda: 1)
