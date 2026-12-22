@@ -67,6 +67,7 @@ function leaders(entries,metric){
 function drawLeaders(){
  const select=$('communitySort'),metric=select.value
  $('communityMetric').textContent=select.selectedOptions[0].textContent
+ rankColumns()
  const fragment=document.createDocumentFragment()
  const rows=leaders(clients||[],metric)
  rows.forEach((c,i)=>{

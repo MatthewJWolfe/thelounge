@@ -6,12 +6,12 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
-<link rel="stylesheet" href="viewer.css?v=0788af13f820">
+<link rel="stylesheet" href="viewer.css?v=2e8b5727209e">
 <script defer src="windows.js?v=22841b8e0b46"></script>
-<script defer src="info.js?v=6f944939b5f8"></script>
+<script defer src="info.js?v=bdf139e961fe"></script>
 <script defer src="site.js?v=072947b0d813"></script>
-<script defer src="clients.js?v=10d0b1afb04f"></script>
-<script defer src="community.js?v=b16129ebf127"></script>
+<script defer src="clients.js?v=2251f7ef88fb"></script>
+<script defer src="community.js?v=caa6be290a6b"></script>
 <script defer src="timeline.js?v=5018e6011a74"></script>
 </head>
 <body>
@@ -76,7 +76,7 @@
 <dt>Total connections</dt><dd id="profileCount"></dd>
 <dt>First connected</dt><dd id="profileFirst"></dd>
 <dt>Last seen</dt><dd id="profileLast"></dd>
-<dt>Recorded time</dt><dd id="profileTime"></dd>
+<dt>Connected time</dt><dd id="profileTime"></dd>
 </dl>
 <div id="profileCoverage"></div>
 </fieldset>
@@ -94,6 +94,7 @@
 <button id="visitsTab" aria-pressed="true">Channels</button>
 <button id="peersTab" aria-pressed="false">Shared time</button>
 <button id="historyTab" aria-pressed="false" aria-controls="profileTimeline">History</button>
+<button id="resetProfileColumns" class="resetColumns" disabled>Reset columns</button>
 </div>
 <div class="inset" id="profileGrid">
 <table aria-label="Client statistics">
@@ -148,7 +149,7 @@
 <tbody id="clientRows"></tbody></table>
 <p id="clientEmpty">Loading clients…</p>
 </div>
-<div class="clientHint"><span>Select a nickname to open Client Stats. Drag a column edge to resize or double-click to fit.</span><button id="resetColumns" disabled>Reset columns</button></div>
+<div class="clientHint"><span>Select a nickname to open Client Stats. Drag a column edge to resize or double-click to fit.</span><button id="resetColumns" class="resetColumns" disabled>Reset columns</button></div>
 <div id="coverage" hidden></div>
 <div class="clientFoot"><span id="clientSummary" role="status"></span><button class="close" data-win="close">Close</button></div>
 </div>
@@ -183,10 +184,11 @@
 <div class="communityRank">
 <label for="communitySort">Top 5 by</label>
 <select id="communitySort"><option value="connections">Total connections</option><option value="seconds">Recorded time</option><option value="firstConnected">Earliest connection</option></select>
+<button id="resetRankColumns" class="resetColumns" disabled>Reset columns</button>
 </div>
 <div class="inset communityTable">
 <table aria-label="Community rankings">
-<thead><tr><th scope="col">Rank</th><th scope="col">Nickname</th><th id="communityMetric" scope="col">Total connections</th></tr></thead>
+<thead><tr><th scope="col" data-min-width="36">Rank</th><th scope="col">Nickname</th><th scope="col"><span id="communityMetric">Total connections</span></th></tr></thead>
 <tbody id="communityLeaders"></tbody></table>
 </div>
 <div id="communityNote" role="status">Loading community history…</div>

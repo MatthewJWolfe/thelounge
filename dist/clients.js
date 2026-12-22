@@ -121,23 +121,38 @@ setInterval(()=>{
 },1000)
 
 // Keep column sizing independent of sorting, live row replacements and window grips.
-function setupClientColumns(){
- const table=clientWindow.querySelector('table')
- const headers=Array.from(table.tHead.rows[0].cells)
- const reset=$('resetColumns')
- const storageKey='lounge.clientColumns.v1'
- const min=58,max=1200
+function setupColumns(table,reset,initialKey){
+ const all=Array.from(table.tHead.rows[0].cells)
+ const handles=new Map()
+ let storageKey,widths=null,headers=[]
+ const min=th=>th.dataset.minWidth?Number(th.dataset.minWidth):58
+ const max=1200
  const measured=()=>headers.map(th=>Math.round(th.getBoundingClientRect().width))
- const handles=[]
- let widths=null
  function apply(values){
   widths=values
   table.style.width=values?values.reduce((sum,v)=>sum+v,0)+'px':''
   headers.forEach((th,i)=>{
    th.style.width=values?values[i]+'px':''
-   if(values)handles[i].setAttribute('aria-valuenow',values[i])
+   if(values)handles.get(th).setAttribute('aria-valuenow',values[i])
   })
   reset.disabled=!values
+ }
+ function sync(key=initialKey){
+  for(const th of all){
+   const label=th.querySelector('span').textContent.replace(/ [▲▼]$/,'')
+   handles.get(th).setAttribute('aria-label','Resize '+label)
+   const target=th.querySelector('button')||th
+   target.title=label
+  }
+  const next='lounge.'+key+'.v1'
+  if(next===storageKey)return
+  storageKey=next
+  headers=all.filter(th=>!th.hidden)
+  let saved
+  try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
+  const valid=Array.isArray(saved)&&saved.length===headers.length&&
+   saved.every((n,i)=>Number.isInteger(n)&&n>=min(headers[i])&&n<=max)
+  apply(valid?saved:null)
  }
  function save(){
   try{
@@ -145,39 +160,41 @@ function setupClientColumns(){
    else localStorage.removeItem(storageKey)
   }catch{} // Resizing still works in browsers with storage disabled.
  }
- function resize(i,width){
+ function resize(th,width){
+  const i=headers.indexOf(th)
+  if(i<0)return
   const values=widths||measured()
-  values[i]=Math.max(min,Math.min(max,Math.round(width)))
+  values[i]=Math.max(min(th),Math.min(max,Math.round(width)))
   apply(values)
  }
- function autoFit(i){
-  // Measure untruncated text without changing table layout or scroll position.
+ function autoFit(th){
+  const i=headers.indexOf(th)
   const range=document.createRange()
   function measure(node){
    range.selectNodeContents(node)
    return range.getBoundingClientRect().width
   }
-  let width=measure(headers[i].querySelector('button span'))+36
+  let width=measure(th.querySelector('span'))+(th.querySelector('button')?36:22)
   for(const row of table.tBodies[0].rows){
    const cell=row.cells[i]
-   width=Math.max(width,measure(i===0?cell.querySelector('.profileLink span:last-child'):cell)+(i===0?44:22))
+   if(!cell||cell.colSpan>1)continue
+   const label=cell.querySelector('.profileLink span:last-child')||cell.lastChild
+   if(label)width=Math.max(width,measure(label)+(cell.querySelector('.ico')?44:22))
   }
-  resize(i,Math.ceil(width))
+  resize(th,Math.ceil(width))
   save()
  }
- headers.forEach((th,i)=>{
-  const button=th.querySelector('button'),label=button.textContent
-  button.title=label
-  button.replaceChildren(tag('span',label))
+ for(const th of all){
+  const target=th.querySelector('button')||th
+  if(!target.querySelector('span'))target.replaceChildren(tag('span',target.textContent))
   const handle=tag('span','')
-  handles.push(handle)
+  handles.set(th,handle)
   handle.className='columnGrip'
   handle.tabIndex=0
   handle.title='Drag to resize · Double-click to fit'
   handle.setAttribute('role','separator')
-  handle.setAttribute('aria-label','Resize '+label)
   handle.setAttribute('aria-orientation','vertical')
-  handle.setAttribute('aria-valuemin',min)
+  handle.setAttribute('aria-valuemin',min(th))
   handle.setAttribute('aria-valuemax',max)
   handle.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0)return
@@ -186,7 +203,7 @@ function setupClientColumns(){
    handle.setPointerCapture(e.pointerId)
    handle.classList.add('dragging')
    handle.onpointermove=ev=>{
-    if(ev.pointerId===e.pointerId)resize(i,start+ev.clientX-e.clientX)
+    if(ev.pointerId===e.pointerId)resize(th,start+ev.clientX-e.clientX)
    }
    handle.onlostpointercapture=()=>{
     handle.onpointermove=null
@@ -194,23 +211,23 @@ function setupClientColumns(){
     save()
    }
   }
-  handle.ondblclick=()=>autoFit(i)
+  handle.ondblclick=()=>autoFit(th)
   handle.onkeydown=e=>{
-   if(e.key==='Enter')return autoFit(i)
+   if(e.key==='Enter')return autoFit(th)
    if(!['ArrowLeft','ArrowRight'].includes(e.key))return
    e.preventDefault()
-   resize(i,th.getBoundingClientRect().width+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:10))
+   resize(th,th.getBoundingClientRect().width+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:10))
    save()
   }
   th.append(handle)
- })
+ }
  reset.onclick=()=>{apply(null);save()}
- try{
-  const saved=JSON.parse(localStorage.getItem(storageKey))
-  if(Array.isArray(saved)&&saved.length===headers.length&&saved.every(n=>Number.isInteger(n)&&n>=min&&n<=max))apply(saved)
- }catch{}
+ sync()
  new ResizeObserver(()=>{
-  if(!widths&&table.offsetWidth)measured().forEach((w,i)=>handles[i].setAttribute('aria-valuenow',w))
+  if(!widths&&table.offsetWidth)measured().forEach((w,i)=>handles.get(headers[i]).setAttribute('aria-valuenow',w))
  }).observe(table)
+ return sync
 }
-setupClientColumns()
+setupColumns(clientWindow.querySelector('table'),$('resetColumns'),'clientColumns')
+const profileColumns=setupColumns($('profileGrid').querySelector('table'),$('resetProfileColumns'),'channelColumns')
+const rankColumns=setupColumns($('communityWindow').querySelector('table'),$('resetRankColumns'),'rankColumns')

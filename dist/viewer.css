@@ -201,18 +201,18 @@ summary::-webkit-details-marker{display:none}
 #clientWindow th:nth-child(2),#clientWindow th:nth-child(5){width:17%}
 #clientWindow th:nth-child(3){width:21%}
 #clientWindow th:nth-child(4){width:22%}
-#clientWindow .columnGrip{position:absolute;top:0;bottom:0;right:-4px;width:10px;z-index:2;cursor:col-resize;touch-action:none;user-select:none}
-#clientWindow th:last-child .columnGrip{right:0}
-#clientWindow .columnGrip::after{content:'';position:absolute;inset:3px 4px}
-#clientWindow .columnGrip:is(:hover,:focus-visible,.dragging)::after{background:var(--accent)}
-#clientWindow .columnGrip:focus-visible{outline:1px dotted var(--ink);outline-offset:-2px}
-#clientWindow .clientGrid:has(.dragging){user-select:none;cursor:col-resize}
-#clientWindow th button span,#clientRows .profileLink span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.popup .columnGrip{position:absolute;top:0;bottom:0;right:-4px;width:10px;z-index:2;cursor:col-resize;touch-action:none;user-select:none}
+.popup th:last-child .columnGrip{right:0}
+.popup .columnGrip::after{content:'';position:absolute;inset:3px 4px}
+.popup .columnGrip:is(:hover,:focus-visible,.dragging)::after{background:var(--accent)}
+.popup .columnGrip:focus-visible{outline:1px dotted var(--ink);outline-offset:-2px}
+.popup .inset:has(.columnGrip.dragging){user-select:none;cursor:col-resize}
+.popup th button span,#clientRows .profileLink span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #clientWindow .clientHint{display:flex;align-items:center;justify-content:space-between;gap:7px}
-#channels #resetColumns{flex:none;box-shadow:var(--raised);padding:4px 9px;font-size:12px}
-#channels #resetColumns:active{box-shadow:var(--sunken)}
-#channels #resetColumns:disabled{color:#777;text-shadow:1px 1px #fff;cursor:default}
-@media(pointer:coarse){#clientWindow .columnGrip{width:18px;right:-8px}#clientWindow .columnGrip::after{inset-inline:8px}}
+#channels .popup .resetColumns{flex:none;box-shadow:var(--raised);padding:4px 9px;font-size:12px}
+#channels .popup .resetColumns:active{box-shadow:var(--sunken)}
+#channels .popup .resetColumns:disabled{color:#777;text-shadow:1px 1px #fff;cursor:default}
+@media(pointer:coarse){.popup .columnGrip{width:18px;right:-8px}.popup .columnGrip::after{inset-inline:8px}}
 #channels #clientWindow th button{width:100%;padding:6px 9px;box-shadow:var(--raised);font-style:normal;white-space:nowrap;min-height:26px}
 #channels #clientWindow th button:active,#channels #clientRefresh:active{box-shadow:var(--sunken)}
 #clientWindow [aria-sort] button:after{content:'';border:4px solid transparent;border-top-color:black;margin:4px 0 0 auto}
@@ -251,12 +251,18 @@ summary::-webkit-details-marker{display:none}
 #communityYears>div:last-child i,#communityYears>div:hover i{background:var(--accent)}
 #communityYears b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 11px/18px Tahoma,Arial,sans-serif}
 #communityYears span{font-size:11px;display:block;padding-top:3px}
+.communityRank{flex-wrap:wrap}
+.communityRank .resetColumns,.profileTabs .resetColumns{margin-left:auto}
+#channels .profileTabs .resetColumns{margin-bottom:3px;border-radius:0}
+@container(max-width:335px){.profileTabs{flex-wrap:wrap}.profileTabs .resetColumns{order:-1;margin-left:0;margin-right:100%;white-space:nowrap}}
 .communityRank,.communityFoot{display:flex;align-items:center;gap:7px}
 #communitySort{font:inherit;background:white;color:black;box-shadow:var(--sunken);padding:3px 6px;height:24px;border:0;min-width:165px}
-#communityWindow .communityTable{padding:2px}
-#communityWindow table{border-spacing:0;table-layout:fixed;width:100%}
-#communityWindow th{background:var(--face);box-shadow:var(--raised);font-style:normal;text-align:left}
+#communityWindow .communityTable{padding:2px;flex:none}
+#communityWindow table{border-spacing:0;table-layout:fixed;width:max(100%,245px)}
+#communityWindow th{position:relative;background:var(--face);box-shadow:var(--raised);font-style:normal;text-align:left}
 #communityWindow :is(td,th){height:23px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#communityWindow thead th{overflow:visible}
+#communityWindow th>span:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #communityWindow :is(td,th):first-child{width:48px;text-align:center}
 #communityWindow :is(td,th):last-child{width:145px;text-align:right}
 #communityWindow td{border-right:1px solid #eee;border-bottom:1px solid #eee}
@@ -293,11 +299,12 @@ summary::-webkit-details-marker{display:none}
 #channels .profileTabs button{box-shadow:var(--raised);padding:4px 12px 5px;border-radius:3px 3px 0 0}
 #channels .profileTabs button[aria-pressed=true]{z-index:1;padding-top:6px;background:#fff;box-shadow:inset 1px 1px #fff,inset -1px 0 #777;border-top:2px solid var(--accent);margin-bottom:-2px}
 #profileGrid{flex:auto;min-height:92px;padding:2px}
-#profileGrid table{border-spacing:0;table-layout:fixed;font:inherit}
-#profileGrid th{position:sticky;top:-2px;background:var(--face);box-shadow:var(--raised);padding:0;z-index:1}
+#profileGrid table{border-spacing:0;table-layout:fixed;font:inherit;width:max(100%,245px)}
+#profileGrid thead{position:sticky;top:-2px;z-index:1}
+#profileGrid th{position:relative;background:var(--face);box-shadow:var(--raised);padding:0}
 #profileGrid :is(td,th):first-child{text-align:left;white-space:nowrap}
-#profileGrid :is(td,th):nth-child(2):not(:last-child){width:65px}
-#profileGrid :is(td,th):last-child{width:106px}
+#profileGrid th:nth-child(2):not(:last-child){width:65px}
+#profileGrid th:last-child{width:106px}
 #channels #profileGrid button{width:100%;padding:5px 7px;justify-content:flex-end}
 #channels #profileGrid th:first-child button{justify-content:flex-start}
 #profileGrid td{padding:4px 8px;border-bottom:1px solid #ededed;border-right:1px solid #eee;overflow:hidden;text-overflow:ellipsis}

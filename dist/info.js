@@ -167,13 +167,19 @@ let profileView=null
 function profileClock(seconds){
  return duration(seconds*1000,0)
 }
+function connectedTime(seconds){
+ if(seconds==null)return 'Unavailable'
+ const days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24,mins=Math.floor(seconds/60)%60
+ const unit=(n,label)=>n.toLocaleString()+' '+label+(n===1?'':'s')
+ return [unit(days,'day'),unit(hours,'hour'),seconds>0&&seconds<60?'<1 min':unit(mins,'min')].join(', ')
+}
 function profileTable(){
  const v=profileView
  if(!v?.stats)return
  const history=v.tab==='history',peers=v.tab==='peers'
  $('visitsTab').hidden=$('peersTab').hidden=!!v.stats.archiveOnly
  $('channelSummary').hidden=history
- $('profileGrid').hidden=history
+ $('profileGrid').hidden=$('resetProfileColumns').hidden=history
  $('profileTimeline').hidden=!history
  $('visitsTab').setAttribute('aria-pressed',String(!history&&!peers))
  $('peersTab').setAttribute('aria-pressed',String(peers))
@@ -185,9 +191,10 @@ function profileTable(){
  for(const btn of profileWindow.querySelectorAll('[data-order]')){
   const key=btn.dataset.order,sorted=key===v.order
   btn.parentElement.hidden=key==='visits'&&peers
-  btn.textContent=names[key]+(sorted?(v.asc?' ▲':' ▼'):'')
+  btn.querySelector('span').textContent=names[key]+(sorted?(v.asc?' ▲':' ▼'):'')
   btn.parentElement.setAttribute('aria-sort',sorted?(v.asc?'ascending':'descending'):'none')
  }
+ profileColumns(peers?'peerColumns':'channelColumns')
  const rows=(peers?v.stats.peers:v.stats.rooms).slice()
  const name=r=>peers?r.nickname:r.name
  rows.sort((a,b)=>{
@@ -237,7 +244,7 @@ function paintHistory(entry){
  $('profileCount').textContent=entry.connections.toLocaleString()
  $('profileFirst').textContent=fmt(entry.firstConnected)
  $('profileLast').textContent=entry.online?'Online now':fmt(entry.lastSeen)+(entry.loginOnly?' (login)':'')
- $('profileTime').textContent=entry.seconds==null?'Unavailable':profileClock(entry.seconds)
+ $('profileTime').textContent=connectedTime(entry.seconds)
  $('profileCoverage').textContent=entry.measured.toLocaleString()+' of '+entry.connections.toLocaleString()+' connections timed.'
 }
 async function refreshProfile(){

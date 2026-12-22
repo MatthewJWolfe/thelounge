@@ -93,7 +93,11 @@ Select **History** for daily, weekly, monthly and yearly graphs in Toronto time.
 
 The loopback API builds /api/channels?community=1 on demand from the existing merged snapshot, once per revision shared across viewers. It returns aggregate dates, counts and seconds without profile references or nicknames. No additional TeamSpeak queries are required.
 
+The ranking columns support the same drag, double-click, keyboard and reset controls as the Client List. Widths persist when the ranking metric changes.
+
 ## Client Stats
+
+Channels and Shared time each remember their own column widths in the browser. Use the right edge of a header to resize or double-click to fit. Reset columns affects only the selected table. Connected time displays measured sessions in days, hours and minutes. The coverage line indicates how many sessions were timed.
 
 Open **Client List** and select any nickname to see **Client Stats**. The window shows connection history, including timing coverage, for online and offline clients. An archived identity without a verified match shows only the imported history. A verified returning client gets merged connection totals alongside the channel activity recorded on the current server. Online clients also have a **Client Stats** button in Connection Info. The Channels tab lists observed visits and cumulative connected time. The Shared time tab shows overlap by nickname across all channels, including private lounges. Each person in a group accrues one second of time with others per second. Two different peers can each accrue one second of shared time during the same second. These are connection durations and include muted, idle and away time.
 
