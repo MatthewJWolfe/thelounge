@@ -42,7 +42,7 @@ function drawClients(){
  $('coverage').textContent='≥ means partial duration. Unavailable means no timed sessions. (login) marks the last sign-in when no disconnect was recorded.'
  $('clientSummary').textContent=list.length+' of '+clients.length+' clients · '+list.filter(c=>c.online).length+' online'
 }
-function needsHistory(){return clientWindow.open||communityWindow.open}
+function needsHistory(){return clientWindow.open||$('communityWindow')?.open}
 async function loadClients(){
  if(!needsHistory()||document.hidden)return
  if(loadingClients){refreshPending=true;return}
@@ -57,10 +57,10 @@ async function loadClients(){
   clients=entries
   clientStamp=performance.now()
   drawClients()
-  drawCommunity()
+  window.drawCommunity?.()
  }catch{
   clients=null
-  drawCommunity(true)
+  window.drawCommunity?.(true)
   $('clientRows').replaceChildren()
   $('clientEmpty').hidden=false
   $('clientEmpty').textContent='Client list unavailable. Retrying shortly.'

@@ -155,7 +155,6 @@ pane.addEventListener('click',async e=>{
  const action=e.target.closest('[data-do]')?.dataset.do
  if(!action)return
  switch(action){
-  case 'community':showWindow(communityWindow);drawCommunity();loadClients();break
   case 'clients':showWindow($('clientWindow'));loadClients();break
   case 'server':updateServer();showWindow($('serverWindow'));break
   case 'bookmark':{
@@ -187,7 +186,7 @@ function display(nextData){
   $('update').textContent='Connected · '+toronto.format(new Date())+' ET'
   $('count').textContent=total+' online'
   stamp=performance.now()
-  updateUser();updateServer();drawActivity()
+  updateUser();updateServer();window.drawActivity?.()
   const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges])]))
   if(lastOnline===null){
    eventLine('Connected to The Lounge.')
@@ -204,7 +203,7 @@ function unavailable(){
   snapshot=''
   $('count').textContent=''
   data=null
-  updateUser();updateServer();drawActivity()
+  updateUser();updateServer();window.drawActivity?.()
   render()
   $('state').textContent='Unavailable'
   $('total').textContent='—'
@@ -239,7 +238,7 @@ function startLive(){
  function retry(){
   stopLive()
   refresh()
-  loadClients()
+  window.loadClients?.()
   retryTimer=setTimeout(startLive,5000)
  }
  if(!window.EventSource){retry();return}
@@ -254,7 +253,7 @@ function startLive(){
   try{
    display(JSON.parse(e.data))
    arm()
-   loadClients()
+   window.loadClients?.()
   }catch{retry()}
  }
  source.onerror=()=>{if(feed===source)retry()}
