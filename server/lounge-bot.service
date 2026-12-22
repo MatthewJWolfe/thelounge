@@ -1,0 +1,28 @@
+[Unit]
+Description=The Lounge TeamSpeak chat commands
+After=docker.service
+
+[Service]
+WorkingDirectory=/root/ts6-roles
+Environment=PYTHONPATH=/root/ts6-roles
+ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/lounge_bot.py
+Restart=on-failure
+RestartSec=45
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
