@@ -5,7 +5,14 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
+# Record the start time only after success. A write during export stays newer.
+RuntimeDirectory=lounge-rankings
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecCondition=/bin/sh -c 'test ! -f /opt/lounge-web/dist/rankings/index.json || test /var/lib/lounge-bot/matches.sqlite3 -nt /run/lounge-rankings/published'
+ExecStartPre=/usr/bin/touch /run/lounge-rankings/started
 ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/rankings.py
+ExecStartPost=/usr/bin/mv /run/lounge-rankings/started /run/lounge-rankings/published
 UMask=0077
 ProtectSystem=strict
 ReadWritePaths=/opt/lounge-web/dist/rankings

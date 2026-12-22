@@ -194,15 +194,15 @@ The bot stores active drafts, captain approvals, recorded names, identity keys, 
 
 Anyone with the viewer URL can select a game and see the full Elo ladder, confirmed match history, team nicknames, captain roles and individual rating changes. Games appear after the first confirmed result. The most recently played game opens first. Dates use Toronto time, scores list A first and win percentage counts all matches including draws. Select any match for its rosters. Both tables support resizing and resetting columns.
 
-The read-only exporter publishes `dist/rankings/index.json` at startup and when the bot closes the match database after a write. It uses a single SQLite snapshot and an atomic file replacement. No active drafts, identity keys, approval records or chat messages go into the file. The window rechecks the file every 15 seconds while open in a visible tab. It adds no ServerQuery connections.
+The read-only exporter publishes `dist/rankings/index.json` at startup and when the bot closes the match database after a write. If a second write lands during export, a one-minute timer catches it by comparing the database modification time to the start of the last successful export. Unchanged databases skip the Python exporter. It uses a single SQLite snapshot and an atomic file replacement. No active drafts, identity keys, approval records or chat messages go into the file. The window rechecks the file every 15 seconds while open in a visible tab. It adds no ServerQuery connections.
 
 For an existing installation, deploy the new viewer assets and `server/rankings.py` alongside `server/bot_elo.py`. Run these commands as root from `/opt/lounge-web`.
 
 ```sh
 install -d -m 0755 dist/rankings
-install -m 0644 server/lounge-rankings.path server/lounge-rankings.service /etc/systemd/system/
+install -m 0644 server/lounge-rankings.path server/lounge-rankings.timer server/lounge-rankings.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now lounge-rankings.path lounge-rankings.service
+systemctl enable --now lounge-rankings.path lounge-rankings.timer lounge-rankings.service
 ```
 
-The oneshot service exits after publishing. Check `systemctl is-active lounge-rankings.path` and `systemctl show -p Result lounge-rankings.service`. Run `systemctl start lounge-rankings.service` to rebuild after restoring a backup. Keep the generated file out of source control.
+The oneshot service exits after publishing. Check `systemctl is-active lounge-rankings.path lounge-rankings.timer` and `systemctl show -p Result lounge-rankings.service`. After restoring a backup, remove `/run/lounge-rankings/published` and run `systemctl start lounge-rankings.service` to force a rebuild. Keep the generated file out of source control.

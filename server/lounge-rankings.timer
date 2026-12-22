@@ -1,0 +1,11 @@
+[Unit]
+Description=Recover missed Lounge ranking updates
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+Unit=lounge-rankings.service
+
+[Install]
+WantedBy=timers.target
