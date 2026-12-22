@@ -79,7 +79,7 @@ summary::-webkit-details-marker{display:none}
 .groupBadge canvas{display:block;width:16px;height:16px}
 .rule:before,.rule:after{content:"";flex:1;height:1px;background:#111}
 #channels .rule{margin-left:0;padding-right:2px}
-#log{margin-top:5px;height:108px;color:#164265;line-height:16px;overflow-y:scroll;overflow-wrap:anywhere}
+#log{color:#164265;line-height:16px;overflow-y:scroll;overflow-wrap:anywhere}
 #log time{color:#505965;margin-right:4px}
 .lower{padding-top:1px}
 #search{margin:5px 0 0;border:none;width:100%;font:inherit;height:23px;border-radius:0}
@@ -125,7 +125,13 @@ summary::-webkit-details-marker{display:none}
 #viewer{position:relative;margin:0 auto;width:min(540px,100%);border:1px solid #888;display:flex;flex-direction:column;max-height:100%}
 #viewer .panel{display:flex;flex-direction:column;min-height:0;flex:auto}
 #viewer .panel>*{flex-shrink:0}
-#viewer #rooms{min-height:40px;flex:1 1 auto}
+#viewer #rooms{min-height:68px;flex:1 0 68px}
+#viewer #bottom{display:flex;flex-direction:column;flex:0 1 auto;min-height:76px}
+#activityDivider{position:relative;flex:none;height:8px;touch-action:none;cursor:row-resize;user-select:none}
+#activityDivider:before{content:"";position:absolute;inset:3px 0 auto;height:2px;background:linear-gradient(#888 50%,#fff 50%);width:46px;margin:auto}
+#activityDivider:is(:hover,:focus-visible,.dragging):before{background:var(--accent);width:100%}
+#activityDivider:focus-visible{outline:1px dotted var(--ink);outline-offset:-1px}
+@media(pointer:coarse){#activityDivider{height:16px}#activityDivider:before{top:7px}#viewer #bottom{min-height:84px}}
 #channels .window.floating,#channels .window.full{position:absolute;max-width:100%;max-height:100%;margin:0;inset:auto}
 #channels .window.full{inset:0!important;width:100%!important;height:100%!important}
 #channels .window.mini{height:auto!important;min-height:0!important}
@@ -177,11 +183,10 @@ summary::-webkit-details-marker{display:none}
 #channels .popup{max-height:100%;max-width:100%}
 #viewer .panel{overflow:auto}
 #viewer .bar,#viewer .menus,#viewer .tabs{flex:none}
-#viewer #log{height:clamp(50px,12cqh,108px)}
+#viewer #log{min-height:42px;flex:0 1 auto;height:var(--feed-height,clamp(50px,12cqh,108px))}
 @container (max-height:480px){
- #viewer #log{height:42px}
+ #viewer #log{height:var(--feed-height,42px)}
  #viewer .panel{overflow:auto}
- #viewer #rooms{min-height:68px}
 }
 @container (max-height:260px){
  #viewer #bottom{display:none}

@@ -51,3 +51,35 @@ test('server info opens the same community dialog without a menu ancestor',()=>{
  menu({drawCommunity:()=>calls.push('draw'),loadClients:()=>calls.push('load')},true)
  assert.deepEqual(calls,['draw','load'])
 })
+
+test('feed divider resizes inside the viewer, preserves tree space and resets',()=>{
+ let saved,observed
+ const context=vm.createContext({
+  document:{getElementById:id=>id==='channels'?{querySelectorAll:()=>[]}:null,addEventListener(){}},
+  ResizeObserver:class{constructor(fn){observed=fn}observe(){}},
+  localStorage:{getItem:()=>saved,setItem:(k,v)=>{saved=v},removeItem:()=>{saved=null}}
+ })
+ vm.runInContext(read('windows.js'),context)
+ const grip={setPointerCapture(){},classList:{add(){},remove(){}},setAttribute(k,v){this[k]=v}}
+ const log={offsetHeight:90,scrollHeight:700,addEventListener(){},
+            style:{setProperty(k,v){log.offsetHeight=parseInt(v)},removeProperty(){log.offsetHeight=90}}}
+ const rooms={get offsetHeight(){return 500-log.offsetHeight}}
+ context.setupActivityDivider(grip,log,rooms)
+ grip.onpointerdown({isPrimary:true,button:0,pointerId:1,clientY:200,preventDefault(){}})
+ grip.onpointermove({clientY:130,pointerId:1})
+ assert.equal(log.offsetHeight,160)
+ grip.onlostpointercapture()
+ assert.equal(saved,'160')
+ grip.onkeydown({key:'ArrowDown',preventDefault(){}})
+ assert.equal(log.offsetHeight,144)
+ grip.onpointerdown({isPrimary:true,button:0,pointerId:2,clientY:400,preventDefault(){}})
+ grip.onpointermove({clientY:-300,pointerId:2})
+ grip.onlostpointercapture()
+ observed()
+ assert.equal(rooms.offsetHeight,68)
+ assert.equal(grip['aria-valuenow'],432)
+ assert.equal(log.scrollTop,700)
+ grip.ondblclick()
+ assert.equal(saved,null)
+ assert.equal(log.offsetHeight,90)
+})

@@ -126,3 +126,64 @@ function openCommunity(event){
 for(const button of desktop.querySelectorAll('[data-do="community"]')){
  button.addEventListener('click',openCommunity)
 }
+
+// Let flex layout constrain the preferred height when the window becomes smaller.
+function setupActivityDivider(divider,log,rooms){
+ const key='lounge.feedHeight.v1'
+ const min=42
+ const max=()=>Math.max(min,log.offsetHeight+rooms.offsetHeight-68)
+ let pinned=true
+ function update(){
+  if(!log.offsetHeight)return
+  divider.setAttribute('aria-valuemax',max())
+  divider.setAttribute('aria-valuenow',log.offsetHeight)
+  if(pinned)log.scrollTop=log.scrollHeight
+ }
+ function setHeight(px,persist=true){
+  const height=px==null?null:bound(Math.round(px),min,max())
+  if(height==null)log.style.removeProperty('--feed-height')
+  else log.style.setProperty('--feed-height',height+'px')
+  if(!persist)return
+  try{
+   if(height==null)localStorage.removeItem(key)
+   else localStorage.setItem(key,String(height))
+  }catch{}
+ }
+ try{
+  const saved=Number(localStorage.getItem(key))
+  if(Number.isSafeInteger(saved)&&saved>=min&&saved<=10000)log.style.setProperty('--feed-height',saved+'px')
+ }catch{}
+ log.addEventListener('scroll',()=>{
+  if(log.clientHeight)pinned=log.scrollHeight-log.clientHeight-log.scrollTop<2
+ })
+ divider.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  e.preventDefault()
+  const start=log.offsetHeight
+  divider.setPointerCapture(e.pointerId)
+  divider.classList.add('dragging')
+  let target=null
+  divider.onpointermove=ev=>{
+   if(ev.pointerId!==e.pointerId)return
+   target=start+e.clientY-ev.clientY
+   setHeight(target,false)
+  }
+  divider.onlostpointercapture=()=>{
+   if(target!=null)setHeight(target)
+   divider.onpointermove=null
+   divider.classList.remove('dragging')
+  }
+ }
+ divider.ondblclick=()=>setHeight(null)
+ divider.onkeydown=e=>{
+  if(e.key==='Enter')return setHeight(null)
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault()
+  setHeight(log.offsetHeight+(e.key==='ArrowUp'?16:-16))
+ }
+ const observer=new ResizeObserver(update)
+ observer.observe(log)
+ observer.observe(rooms)
+}
+const activityDivider=document.getElementById('activityDivider')
+if(activityDivider)setupActivityDivider(activityDivider,document.getElementById('log'),document.getElementById('rooms'))

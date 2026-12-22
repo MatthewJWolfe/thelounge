@@ -43,6 +43,8 @@ Use the header to copy the voice server address. The header and live status foot
 
 TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [provided forum image](https://discourse-forums-images.s3.dualstack.us-east-2.amazonaws.com/original/2X/2/269d8bb30efc4bdf5c99f1f27c2aeadc1ca2fa5d.png).
 
+Drag the divider above the activity feed to change its height. Double-click the divider or press Enter while it has focus to reset. Up and Down adjust the height by one line. The browser remembers the preferred height and keeps room for the channel tree when the viewer shrinks.
+
 ## Client List
 
 Select Client List next to Server Info above the channel tree. Drag the right edge of any header to resize its column or double-click to fit the visible results. With a divider focused, use Left and Right to resize or Enter to fit. Widths are saved in this browser. Reset columns restores the automatic layout.
