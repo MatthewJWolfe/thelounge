@@ -41,6 +41,12 @@ TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [p
 
 ## Tools → Client List
 
-Anyone can search the current server’s retained voice identities, including offline clients. The viewer fetches /api/channels?clients=1 while the window is open. Nicknames and connection counts come from the TeamSpeak database. Last seen uses Toronto time and falls back to the last login when a disconnect is unavailable. Lifetime time sums completed sessions in the retained logs and active session durations. A ≥ marks incomplete coverage. Hover over a total for the number of sessions timed. This excludes history on the previous host.
+Anyone can search the combined voice history from both servers, including offline clients. The viewer fetches /api/channels?clients=1 while the window is open. Nicknames and connection counts come from the TeamSpeak database. Last seen uses Toronto time and falls back to the last login when a disconnect is unavailable. Lifetime time sums completed sessions in the retained logs and active session durations. A ≥ marks incomplete coverage. Hover over a total for the number of sessions timed. First connected uses the earliest recorded client creation date. The client list includes imported offline identities and adds their connection counts to verified returning clients. The old server’s login records cover a longer period than its retained session logs.
 
 The existing socket reader uses supplementary group 9987 to read this host’s TeamSpeak logs. Check the volume and group ownership before installing elsewhere. It saves private numeric aggregates and log offsets in /var/lib/lounge-history/totals.json on refresh. Preserve that state across log rotation and deployments. Run python3 -B -m unittest discover -s server for offline tests.
+
+### One-time history import
+
+Keep exports outside the repository and web root. Run server/import_history.py from a private directory containing db.json (records by legacy database ID with client_unique_identifier, client_nickname, client_created, client_lastconnected and client_totalconnections) and events.json (UTC timestamp, event type and legacy ID triples). Install the resulting legacy.json under /var/lib/lounge-history with mode 0600 and root ownership. Replace the archive as a unit to avoid double counting. Never append it to totals.json.
+
+The reader uses the existing verified public-key matches in /root/ts6-roles/assigned.json for this specific destination database. Unmatched identities remain separate even if they have the same nickname. Preserve the mapping with its database. Rebuild it after a database reset. The website combines the two histories at read time without modifying TeamSpeak’s own counters.

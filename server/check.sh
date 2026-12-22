@@ -7,5 +7,5 @@ assert rooms and all(set(r)=={"name","users","heading","parent","default","icon"
 print(len(rooms),"rows",sum(len(r["users"]) for r in rooms),"users")'
 curl --max-time 14 -fsS "$1/api/channels?clients=1" | python3 -c 'import sys,json
 rows=json.load(sys.stdin)
-assert all(set(r)=={"nickname","lastSeen","connections","seconds","online","loginOnly","measured"} and r["connections"]>0 for r in rows)
+assert all(set(r)=={"nickname","firstConnected","lastSeen","connections","seconds","online","loginOnly","measured"} and r["connections"]>0 for r in rows)
 print(len(rows),"clients",sum(r["connections"] for r in rows),"connections",sum(r["measured"] for r in rows),"timed",sum(r["connections"]!=r["measured"] for r in rows),"partial")'

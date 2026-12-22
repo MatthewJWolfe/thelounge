@@ -24,12 +24,13 @@ function drawClients(){
   const row=tag('tr',''),name=tag('td',''),presence=ico(c.online?'person active':'offline')
   presence.title=c.online?'Online':'Offline'
   name.append(presence,document.createTextNode(c.nickname))
-  const seen=tag('td',c.online?'Online now':clientDate.format(c.lastSeen*1000)+(c.loginOnly?' (login)':''))
+  const first=tag('td',c.firstConnected?clientDate.format(c.firstConnected*1000):'Unknown')
+  const seen=tag('td',c.online?'Online now':!c.lastSeen?'Unknown':clientDate.format(c.lastSeen*1000)+(c.loginOnly?' (login)':''))
   if(c.online)seen.className='now'
   const total=tag('td',lifetime(c))
   total.title=c.measured+' of '+c.connections+' connections timed'
   if(c.online)total.dataset.entry=String(clients.indexOf(c))
-  row.append(name,tag('td',c.connections.toLocaleString()),seen,total)
+  row.append(name,tag('td',c.connections.toLocaleString()),first,seen,total)
   fragment.append(row)
  }
  $('clientRows').replaceChildren(fragment)
@@ -37,7 +38,7 @@ function drawClients(){
  $('clientEmpty').textContent=clients.length?'No matching clients.':'No recorded connections.'
  const partial=list.filter(c=>c.measured!==c.connections)
  $('coverage').hidden=!partial.length
- $('coverage').textContent='≥ indicates recorded time only. Some earlier sessions are missing from the logs.'
+ $('coverage').textContent='≥ means partial duration. Unavailable means no timed sessions. (login) marks the last sign-in when no disconnect was recorded.'
  $('clientSummary').textContent=list.length+' of '+clients.length+' clients · '+list.filter(c=>c.online).length+' online'
 }
 async function loadClients(){
