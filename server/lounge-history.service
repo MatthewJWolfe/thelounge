@@ -1,0 +1,26 @@
+[Unit]
+Description=The Lounge independent history matcher
+After=docker.service
+ConditionPathExists=/var/lib/lounge-history/legacy.json
+
+[Service]
+WorkingDirectory=/root/ts6-roles
+Environment=PYTHONPATH=/root/ts6-roles
+ExecStart=/usr/bin/python3 -B /opt/lounge-web/server/history_match.py
+Restart=on-failure
+RestartSec=15
+StateDirectory=lounge-history
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

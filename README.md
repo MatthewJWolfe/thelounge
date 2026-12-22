@@ -49,4 +49,8 @@ The existing socket reader uses supplementary group 9987 to read this host’s T
 
 Keep exports outside the repository and web root. Run server/import_history.py from a private directory containing db.json (records by legacy database ID with client_unique_identifier, client_nickname, client_created, client_lastconnected and client_totalconnections) and events.json (UTC timestamp, event type and legacy ID triples). Install the resulting legacy.json under /var/lib/lounge-history with mode 0600 and root ownership. Replace the archive as a unit to avoid double counting. Never append it to totals.json.
 
-The reader uses the existing verified public-key matches in /root/ts6-roles/assigned.json for this specific destination database. Unmatched identities remain separate even if they have the same nickname. Preserve the mapping with its database. Rebuild it after a database reset. The website combines the two histories at read time without modifying TeamSpeak’s own counters.
+### Automatic history matching
+
+The independent lounge-history.service checks online voice clients every 15 seconds, including guests. It uses the existing local query adapter and only requests clientlist -uid and clientinfo. It verifies that the live identity and database ID agree with the public key before linking an archived identity. Clients must use their original identity and be connected during a check. Nicknames never determine matches.
+
+The service stores current-to-legacy identity links privately in /var/lib/lounge-history/links.json. Back up that file with legacy.json and totals.json. Restart lounge-history.service after replacing the archive. Its links survive server restarts and changes to local numeric client IDs. The public viewer merges the statistics when it reads the data and never receives the identity keys. Permission restoration runs independently, with its own roster and state. The history service does not assign groups or change TeamSpeak counters.

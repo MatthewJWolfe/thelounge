@@ -88,7 +88,7 @@ def history(db_uri,clients):
     db=sqlite3.connect(db_uri,uri=True,timeout=1)
     try:
         rows=db.execute("""SELECT c.client_id,c.client_nickname,c.client_totalconnections,c.client_lastconnected,
-            CAST(p.value AS INTEGER) FROM clients c LEFT JOIN client_properties p
+            CAST(p.value AS INTEGER),c.client_unique_id FROM clients c LEFT JOIN client_properties p
             ON p.server_id=c.server_id AND p.id=c.client_id AND p.ident='client_created'
             WHERE c.server_id=1 AND c.client_totalconnections>0""").fetchall()
     finally:
@@ -96,7 +96,7 @@ def history(db_uri,clients):
     return combined(rows,totals(),live)
 
 ARCHIVE=STATE.with_name('legacy.json')
-ASSIGNED=Path('/root/ts6-roles/assigned.json')
+LINKS=STATE.with_name('links.json')
 
 def merge(rows,archive,links):
     # One archived identity can contribute to only one current row.
@@ -120,13 +120,11 @@ def merge(rows,archive,links):
 def combined(rows,events,live):
     current=summary([r[:4] for r in rows],events,live)
     pairs=[]
-    for (identity,_,_,_,created),row in zip(rows,current):
+    for (_,_,_,_,created,identity),row in zip(rows,current):
         row['firstConnected']=created or None
         pairs.append((identity,row))
     if not ARCHIVE.exists():
         return current
     archive=json.loads(ARCHIVE.read_text())
-    # The existing role migration verifies returning clients from their public key.
-    assignments=json.loads(ASSIGNED.read_text()) if ASSIGNED.exists() else {}
-    links={v['id']:key for key,v in assignments.items() if key in archive}
+    links=json.loads(LINKS.read_text()) if LINKS.exists() else {}
     return merge(pairs,archive,links)
