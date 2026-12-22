@@ -16,9 +16,9 @@ Visitors see display names in all occupied rooms, including private rooms. The s
 
 ## Windows-style Channels tab
 
-The viewer preserves server order, spacer lines, the default channel and nested rooms. The parent field points to a row in the current response. Each icon is a small PNG, encoded as base64. No user badges or chat history are served. The log lives only in the current browser tab.
+The viewer preserves server order, spacer lines, the default channel and nested rooms. The parent field points to a row in the current response. Each icon is a small PNG, encoded as base64. The tree shows group icons beside online users. The viewer excludes personal account badges and chat history. The log lives only in the current browser tab.
 
-After deploying or changing channel artwork, run the following on the voice host as root. Only assigned room PNGs are staged outside the public web root.
+After deploying or changing custom channel or group artwork, run the following on the voice host as root. The script stages assigned PNGs outside the public web root.
 
 ```sh
 cd /root/ts6-roles
@@ -72,3 +72,9 @@ The original artwork comes from [Teamspeak 3 Default by _ezmana](https://tsicons
 The strip uses the following 16x16_ names from left to right.
 
 server_green, channel_green_subscribed, default, player_off, input_muted, output_muted, away, channel_chat, channel_collapse_all, channel_expand_all, find, check_update, permissions_clients, myts_account_offline, info, down, listview, channel_green
+
+## Group icons
+
+Each online user has a right-aligned row of icons. The effective channel group appears first, followed by server groups in sort order. Hover for the scope and group name. The live feed checks membership during the usual voice status check and reloads group definitions every 15 seconds. It sends only the label, scope and artwork for visible groups. It never grants permissions.
+
+Configured icons take precedence. Viewer-only defaults use The Lounge’s Mod Bunker shield for Mod, the TSIcons client symbol for Member, and standard TeamSpeak shields for Channel Admin, Operator, Voice and Server Admin. Guests without an assigned icon have no badge. The group-icons.png strip contains [TeamSpeak group icons 100 through 600](https://github.com/planetteamspeak/ts3phpframework/tree/master/images/viewer) followed by the channel and server group symbols from the same TSIcons collection as the other viewer controls. See dist/group-icons-LICENSE.txt.

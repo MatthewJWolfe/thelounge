@@ -64,7 +64,19 @@ summary::-webkit-details-marker{display:none}
 .node span:not(.ico),#choice{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #channels .node.selected{background:#eee}
 #channels .node:hover{background:#e5f1fb}
-.node canvas,.node img,.node .house{height:16px;width:16px;margin-left:auto}
+.node>canvas,.node>img,.node .house{height:16px;width:16px;margin-left:auto}
+.node .groupIcons{display:flex;align-items:center;gap:2px;margin-left:auto;flex:none}
+.node .groupBadge{display:block;position:relative;width:16px;height:16px;flex:none;background:url(group-icons.png) no-repeat}
+.groupBadge[data-art="200"]{background-position:-16px 0}
+.groupBadge[data-art="300"]{background-position:-32px 0}
+.groupBadge[data-art="400"]{background-position:-48px 0}
+.groupBadge[data-art="500"]{background-position:-64px 0}
+.groupBadge[data-art="600"]{background-position:-80px 0}
+.groupBadge[data-art="channel"]{background-position:-96px 0}
+.groupBadge[data-art="server"]{background-position:-112px 0}
+.groupBadge[data-art="member"]{background-image:url(ts-default.png);background-position:-192px 0}
+.node .groupBadge:has(canvas){background:none}
+.groupBadge canvas{display:block;width:16px;height:16px}
 .rule:before,.rule:after{content:"";flex:1;height:1px;background:#111}
 #channels .rule{margin-left:0;padding-right:2px}
 #log{margin-top:5px;height:108px;color:#164265;line-height:16px;overflow-y:scroll;overflow-wrap:anywhere}

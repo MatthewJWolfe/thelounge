@@ -35,6 +35,23 @@ async function badge(encoded,button){
   button.append(canvas)
  }catch{}
 }
+function groupIcons(button,groups){
+ const strip=tag('span','')
+ strip.className='groupIcons'
+ const titles=[]
+ for(const group of groups){
+  const title=(group.scope==='channel'?'Channel group':'Server group')+' · '+group.name
+  const slot=tag('span','')
+  slot.className='groupBadge'
+  slot.title=title
+  slot.dataset.art=group.art
+  if(group.png)badge(group.png,slot)
+  strip.append(slot)
+  titles.push(title)
+ }
+ button.setAttribute('aria-label',[button.title,...titles].join(', '))
+ button.append(strip)
+}
 function render(){
  const list=$('rooms'),query=$('search').value.trim().toLowerCase()
  const focused=list.contains(document.activeElement)?document.activeElement.dataset.key:null
@@ -67,7 +84,7 @@ function render(){
    const nested=row.children.filter(visible)
    for(const [i,name] of row.users.entries()){
     if(query&&!row.name.toLowerCase().includes(query)&&!name.toLowerCase().includes(query))continue
-    nested.push({name,index:key+'-'+i,person:true,state:row.details?.[i]?.state,users:[],children:[]})
+    nested.push({name,index:key+'-'+i,person:true,state:row.details?.[i]?.state,badges:row.details?.[i]?.badges,users:[],children:[]})
    }
    bar.className='branch'
    btn.className='node'+(row.heading?' rule':'')+(selected===row.name&&!row.heading&&!row.person?' selected':'')
@@ -81,6 +98,7 @@ function render(){
     btn.append(icon)
    }else if(!row.heading)btn.append(ico('channel'))
    if(row.name)btn.append(tag('span',row.name))
+   if(row.badges?.length)groupIcons(btn,row.badges)
    if(row.icon)badge(row.icon,btn)
    if(row.default)btn.append(ico('house'))
    if(!row.heading&&!row.person){
@@ -169,7 +187,7 @@ function display(nextData){
   $('count').textContent=total+' online'
   stamp=performance.now()
   updateUser();updateServer()
-  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>d.state)]))
+  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>[d.state,d.badges])]))
   if(lastOnline===null){
    eventLine('Connected to The Lounge.')
    eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')

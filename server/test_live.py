@@ -40,13 +40,15 @@ class LiveTest(unittest.TestCase):
                 self.dirty=self.step in (1,2,5)
             def run(self,cmd):
                 if cmd.startswith('servernotify'):return []
+                if cmd=='servergrouplist':return [dict(type='1',sgid='10',name='Member')]
+                if cmd=='channelgrouplist':return [dict(type='1',cgid='5',name='Channel Admin')]
                 if cmd=='serverinfo':return [{}]
                 if cmd.startswith('channellist'):
                     return [dict(cid=str(i),channel_name=str(i)) for i in (1,2)]
                 if cmd.startswith('clientinfo'):return [dict(client_database_id='4')]
                 if self.step in (0,5):return []
                 return [dict(client_type='0',clid='15',client_database_id='4',cid='1' if self.step==1 else '2',
-                    client_nickname='Tester',client_input_muted=str(int(self.step>=3)),
+                    client_nickname='Tester',client_servergroups='10',client_channel_group_id='5' if self.step==1 else '8',client_input_muted=str(int(self.step>=3)),
                     client_output_muted=str(int(self.step>=4)))]
         with patch('roster.descriptions',return_value={}),patch('live.history',return_value=[]),patch('builtins.print',side_effect=lambda x,**kw:snapshots.append(json.loads(x))):
             with self.assertRaises(EOFError):serve(Fake())
@@ -54,3 +56,5 @@ class LiveTest(unittest.TestCase):
                          [[],['active'],['active'],['muted'],['deafened'],[]])
         self.assertEqual(snapshots[1][0]['users'],['Tester'])
         self.assertEqual(snapshots[2][1]['users'],['Tester'])
+        self.assertEqual([b['name'] for b in snapshots[1][0]['details'][0]['badges']],['Channel Admin','Member'])
+        self.assertEqual([b['name'] for b in snapshots[2][1]['details'][0]['badges']],['Member'])

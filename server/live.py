@@ -6,6 +6,7 @@ import sqlite3
 import time
 
 import roster
+import group_badges
 from history import history
 
 
@@ -77,7 +78,8 @@ class Feed:
 
 
 def signature(rows):
-    return sorted((r['clid'],r['client_database_id'],r['cid'],r['client_nickname'],roster.status(r)) for r in rows)
+    return sorted((r['clid'],r['client_database_id'],r['cid'],r['client_nickname'],roster.status(r),
+                   r.get('client_channel_group_id',''),r.get('client_servergroups','')) for r in rows)
 
 
 def serve(feed):
@@ -93,7 +95,7 @@ def serve(feed):
         now=time.monotonic()
         event=feed.dirty
         feed.dirty=False
-        clients=[r for r in feed.run('clientlist -voice -times -away') if r.get('client_type')=='0']
+        clients=[r for r in feed.run('clientlist -voice -times -away -groups') if r.get('client_type')=='0']
         feed.active={r['clid'].encode() for r in clients}
         # Refresh channel metadata and counters independently of presence.
         complete=now>=full
@@ -105,6 +107,7 @@ def serve(feed):
                 descs={}
         if complete:
             stats=roster.server_stats(feed.run('serverinfo')[0])
+            groups=group_badges.catalog(feed.run('servergrouplist'),feed.run('channelgrouplist'),channels)
             full=now+15
         current={}
         for index,r in enumerate(clients):
@@ -132,6 +135,8 @@ def serve(feed):
         if any(r['cid'] not in known for r in clients):
             feed.dirty=True
             continue
+        for client in clients:
+            client['badges']=group_badges.for_client(client,groups)
         rooms=roster.public(channels,clients,descs,stats['ping'])
         rooms[0]['server']=stats
         try:
