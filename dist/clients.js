@@ -20,11 +20,24 @@ function drawClients(){
   if(clientOrder==='lastSeen'&&a.online!==b.online)order=Number(a.online)-Number(b.online)
   return (ascending?order:-order)||clientSort.compare(a.nickname,b.nickname)
  })
+ const focused=document.activeElement?.closest('#clientRows .profileLink')
+ const previous=focused?.profileRef
+ let restore
  const fragment=document.createDocumentFragment()
  for(const c of list){
   const row=tag('tr',''),name=tag('td',''),presence=ico(c.online?'person active':'offline')
   presence.title=c.online?'Online':'Offline'
-  name.append(presence,document.createTextNode(c.nickname))
+  const button=tag('button','')
+  button.className='profileLink'
+  button.profileRef=c.profile
+  if(previous&&previous===c.profile)restore=button
+  button.title='Client Stats – '+c.nickname
+  button.setAttribute('aria-haspopup','dialog')
+  button.setAttribute('aria-controls','profileWindow')
+  button.setAttribute('aria-label','Client Stats for '+c.nickname)
+  button.append(presence,document.createTextNode(c.nickname))
+  name.append(button)
+  row.onclick=()=>openProfile(c.nickname,c.profile,c)
   const first=tag('td',c.firstConnected?clientDate.format(c.firstConnected*1000):'Unknown')
   const seen=tag('td',c.online?'Online now':!c.lastSeen?'Unknown':clientDate.format(c.lastSeen*1000)+(c.loginOnly?' (login)':''))
   if(c.online)seen.className='now'
@@ -35,6 +48,7 @@ function drawClients(){
   fragment.append(row)
  }
  $('clientRows').replaceChildren(fragment)
+ restore?.focus({preventScroll:true})
  $('clientEmpty').hidden=!!list.length
  $('clientEmpty').textContent=clients.length?'No matching clients.':'No recorded connections.'
  const partial=list.filter(c=>c.measured!==c.connections)
@@ -42,7 +56,9 @@ function drawClients(){
  $('coverage').textContent='≥ means partial duration. Unavailable means no timed sessions. (login) marks the last sign-in when no disconnect was recorded.'
  $('clientSummary').textContent=list.length+' of '+clients.length+' clients · '+list.filter(c=>c.online).length+' online'
 }
-function needsHistory(){return clientWindow.open||$('communityWindow')?.open}
+function needsHistory(){
+ return clientWindow.open||$('communityWindow')?.open||(profileWindow.open&&profileView?.entry&&profileView.ref)
+}
 async function loadClients(){
  if(!needsHistory()||document.hidden)return
  if(loadingClients){refreshPending=true;return}
@@ -57,6 +73,10 @@ async function loadClients(){
   clients=entries
   clientStamp=performance.now()
   drawClients()
+  if(profileWindow.open&&profileView?.entry&&profileView.ref){
+   const entry=clients.find(c=>c.profile===profileView.ref)
+   if(entry)paintHistory(entry)
+  }
   window.drawCommunity?.()
  }catch{
   clients=null

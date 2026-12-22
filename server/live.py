@@ -94,6 +94,7 @@ def serve(feed):
     tick=0
     extras={}
     refs={}
+    list_refs={}
     detail_index=0
     while True:
         feed.wait(tick)
@@ -143,14 +144,15 @@ def serve(feed):
         for client in clients:
             client['badges']=group_badges.for_client(client,groups)
         try:
-            profiles_by_ref=profiles(clients,channels,refs)
+            profiles_by_ref=profiles(clients,channels,refs,list_refs=list_refs)
         except (OSError,sqlite3.Error,KeyError,ValueError,TypeError):
             profiles_by_ref={}
+            list_refs.clear()
         rooms=roster.public(channels,clients,descs,stats['ping'])
         rooms[0]['server']=stats
         rooms[0]['profiles']=profiles_by_ref
         try:
-            rooms[0]['history']=history(roster.DB,clients)
+            rooms[0]['history']=history(roster.DB,clients,list_refs)
         except (OSError,sqlite3.Error,ValueError,KeyError):
             pass
         print(json.dumps(rooms,separators=(',',':')),flush=True)

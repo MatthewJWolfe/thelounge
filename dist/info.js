@@ -161,7 +161,7 @@ function updateServer(){
 }
 setInterval(()=>{counters();if($('serverWindow').open)serverClock()},1000)
 
-// Client Stats follows one live connection, even after Connection Info closes.
+// Connection Info uses a session reference. Client List follows a database row across disconnects.
 const profileWindow=document.getElementById('profileWindow')
 let profileView=null
 function profileClock(seconds){
@@ -214,17 +214,33 @@ function paintProfile(p){
  $('profileNotice').textContent=p.stale?'Tracking paused. Showing the last recorded totals.':''
  profileTable()
 }
+function paintHistory(entry){
+ const fmt=n=>n?clientDate.format(n*1000)+' ET':'Unknown'
+ profileView.entry=entry
+ $('profileTitle').textContent='Client Stats – '+entry.nickname
+ $('profileHistory').hidden=false
+ $('profileStatus').replaceChildren(ico(entry.online?'person active':'offline'),document.createTextNode(entry.online?'Online':'Offline'))
+ $('profileCount').textContent=entry.connections.toLocaleString()
+ $('profileFirst').textContent=fmt(entry.firstConnected)
+ $('profileLast').textContent=entry.online?'Online now':fmt(entry.lastSeen)+(entry.loginOnly?' (login)':'')
+ $('profileTime').textContent=entry.seconds==null?'Unavailable':profileClock(entry.seconds)
+ $('profileCoverage').textContent=entry.measured.toLocaleString()+' of '+entry.connections.toLocaleString()+' connections timed.'
+}
 async function refreshProfile(){
  const v=profileView
  if(!profileWindow.open||!v)return
- const room=data?.find(r=>r.details.some(d=>d.profile===v.ref))
- if(!v.ref||!room){
-  v.request?.abort()
-  $('profileNotice').textContent=!data?'Waiting for the live viewer…':!v.ref?'Channel tracking is unavailable.':'This connection has ended.'
-  return
+ if(v.entry){
+  if(!v.ref)return
+ }else{
+  const room=data?.find(r=>r.details.some(d=>d.profile===v.ref))
+  if(!v.ref||!room){
+   v.request?.abort()
+   $('profileNotice').textContent=!data?'Waiting for the live viewer…':!v.ref?'Channel tracking is unavailable.':'This connection has ended.'
+   return
+  }
+  const index=room.details.findIndex(d=>d.profile===v.ref)
+  $('profileTitle').textContent='Client Stats – '+room.users[index]
  }
- const index=room.details.findIndex(d=>d.profile===v.ref)
- $('profileTitle').textContent='Client Stats – '+room.users[index]
  if(v.request||document.hidden)return
  const req=v.request=new AbortController()
  const timer=setTimeout(()=>req.abort(),12000)
@@ -236,7 +252,8 @@ async function refreshProfile(){
   v.stats=p
   paintProfile(p)
  }catch{
-  if(v===profileView&&data?.some(r=>r.details.some(d=>d.profile===v.ref)))
+  if(v===profileView&&v.entry)$('profileNotice').textContent='Channel stats unavailable. Reopen this client from the refreshed list.'
+  else if(v===profileView&&data?.some(r=>r.details.some(d=>d.profile===v.ref)))
    $('profileNotice').textContent='Client stats unavailable. Retrying on the next update.'
  }finally{
   clearTimeout(timer)
@@ -267,19 +284,39 @@ for(const btn of profileWindow.querySelectorAll('[data-order]')){
 function clearProfile(){
  profileView?.request?.abort()
  profileView=null
+ $('profileHistory').hidden=true
  $('profileContent').hidden=true
  $('profileRows').replaceChildren()
  $('adminOf').textContent=''
  $('profileSince').textContent=''
 }
-profileWindow.addEventListener('close',()=>{if(!profileWindow.open)clearProfile()})
-document.getElementById('showProfile').onclick=()=>{
- if(!openUser?.m)return
+profileWindow.addEventListener('close',()=>{
+ if(profileWindow.open)return
  clearProfile()
- profileView={ref:openUser.m.profile,order:'seconds',asc:false,peers:false}
- $('profileTitle').textContent='Client Stats – '+openUser.name
+ if(!needsHistory())clients=null
+})
+function openProfile(name,ref,entry=null){
+ clearProfile()
+ profileView={ref,entry,order:'seconds',asc:false,peers:false}
+ $('profileTitle').textContent='Client Stats – '+name
  $('profileNotice').textContent='Loading client stats…'
+ if(entry){
+  paintHistory(entry)
+  if(ref===undefined)$('profileNotice').textContent='Imported history only. Channel visits and shared time were not recorded on the old server.'
+  else if(!ref)$('profileNotice').textContent='Channel tracking is temporarily unavailable.'
+ }
+ const layout=entry?(ref?'combined':'archive'):'live'
+ const resize=profileWindow.dataset.layout!==layout
+ profileWindow.dataset.layout=layout
  showWindow(profileWindow)
+ if(resize&&!profileWindow.classList.contains('full')){
+  const h=Math.min(desktop.clientHeight,{combined:620,archive:312,live:448}[layout])
+  place(profileWindow,parseFloat(profileWindow.style.left),(desktop.clientHeight-h)/2,profileWindow.offsetWidth,h)
+ }
+ profileWindow.querySelector('.body').scrollTop=0
  $('profileGrid').scrollTop=0
  refreshProfile()
+}
+document.getElementById('showProfile').onclick=()=>{
+ if(openUser?.m)openProfile(openUser.name,openUser.m.profile)
 }

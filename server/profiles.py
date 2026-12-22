@@ -1,4 +1,4 @@
-"""Attach anonymous, connection-scoped references to the public roster."""
+"""Issue temporary references for live connections and current database rows."""
 import json
 import secrets
 import sqlite3
@@ -31,8 +31,8 @@ def public_profile(state,person,rooms,admins,names,stale):
                 together=int(state['together'].get(person,0)))
 
 
-def profiles(clients,channels,refs,path=channel_time.STATE,db_uri=roster.DB):
-    if not clients:
+def profiles(clients,channels,refs,path=channel_time.STATE,db_uri=roster.DB,*,list_refs=None):
+    if not clients and list_refs is None:
         refs.clear()
         return {}
     state=json.loads(path.read_text())
@@ -54,13 +54,25 @@ def profiles(clients,channels,refs,path=channel_time.STATE,db_uri=roster.DB):
             "SELECT client_id,client_nickname FROM clients WHERE server_id=1 AND client_totalconnections>0")}
     active={}
     output={}
+    if list_refs is not None:
+        # A list reference follows the database identity through disconnects.
+        # Connection Info keeps its own short-lived, session-specific reference.
+        previous=list_refs.copy()
+        list_refs.clear()
+        for person in names:
+            ref=previous.get(person) or secrets.token_hex(12)
+            list_refs[person]=ref
+            output[ref]=public_profile(state,person,rooms,admins[person],names,stale)
     for r in clients:
         person=r['client_database_id']
         key=(r['clid'],person,r.get('client_lastconnected'))
         ref=refs.get(key) or secrets.token_hex(12)
         active[key]=ref
         r['profile']=ref
-        output[ref]=public_profile(state,person,rooms,admins[person],names,stale)
+        if list_refs is not None and person in list_refs:
+            output[ref]=output[list_refs[person]]
+        else:
+            output[ref]=public_profile(state,person,rooms,admins[person],names,stale)
     refs.clear()
     refs.update(active)
     return output

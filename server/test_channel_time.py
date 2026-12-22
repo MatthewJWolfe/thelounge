@@ -86,3 +86,52 @@ class ChannelTimeTest(unittest.TestCase):
             profiles([],rooms,refs,p,db)
             read(25)
             self.assertNotEqual(old,people[0]['profile'])
+
+    def test_offline_list_references(self):
+        # Same nickname on three identities. Only the verified link gets the merged totals.
+        import history
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            db=root/'test.db'
+            con=sqlite3.connect(db)
+            con.executescript("""
+            CREATE TABLE clients(server_id,client_id,client_nickname,client_totalconnections);
+            INSERT INTO clients VALUES(1,7,'Same',1),(1,8,'Same',2);
+            CREATE TABLE groups_channel(server_id,group_id,name);
+            INSERT INTO groups_channel VALUES(1,5,'Channel Admin');
+            CREATE TABLE group_channel_to_client(server_id,group_id,id1,id2);
+            INSERT INTO group_channel_to_client VALUES(1,5,7,20);
+            """)
+            con.close()
+            p=root/'state'
+            state=ct.empty(10)
+            ct.transition(state,{'1':['7','20'],'2':['8','20']},10,0)
+            ct.transition(state,{},32,22)
+            p.write_text(json.dumps(state))
+            rooms=[dict(cid='20',channel_name='Lobby')]
+            person=dict(clid='1',client_type='0',client_database_id='7',cid='20')
+            refs,listing={},{}
+            profiles([person],rooms,refs,p,db,list_refs=listing)
+            first=listing.copy()
+            details=profiles([],rooms,refs,p,db,list_refs=listing)
+            self.assertEqual(listing,first)
+            self.assertNotIn(person['profile'],details)
+            self.assertNotEqual(listing['7'],listing['8'])
+            self.assertEqual(details[listing['7']]['admins'],['Lobby'])
+            self.assertEqual(details[listing['8']]['admins'],[])
+            self.assertEqual(details[listing['7']]['peers'],[dict(nickname='Same',seconds=22)])
+            self.assertEqual(details[listing['7']]['rooms'][0]['seconds'],22)
+            archive=root/'legacy.json'
+            links=root/'links.json'
+            old=dict(nickname='Same',connections=6,measured=0,seconds=None,
+                     online=False,firstConnected=1,lastSeen=2,loginOnly=True)
+            archive.write_text(json.dumps({'known':old,'unmatched':old}))
+            links.write_text(json.dumps({'verified':'known'}))
+            with patch.object(history,'ARCHIVE',archive),patch.object(history,'LINKS',links):
+                entries=history.combined([(8,'Same',2,10,10,'other'),(7,'Same',1,10,10,'verified')],{},{},listing)
+            self.assertEqual([r['connections'] for r in entries],[2,7,6])
+            self.assertEqual(entries[0]['profile'],listing['8'])
+            self.assertEqual(entries[1]['profile'],listing['7'])
+            self.assertNotIn('profile',entries[2])
+            self.assertNotIn('verified',str(entries))
+            self.assertNotIn('unmatched',str(entries))

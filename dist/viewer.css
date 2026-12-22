@@ -285,3 +285,15 @@ summary::-webkit-details-marker{display:none}
 #profileHint,#profileSince{color:#383838;font-size:11px;line-height:1.3}
 #profileHint{margin-top:8px}
 #profileEmpty{padding:14px 7px;text-align:center;color:#484848}
+
+/* Client List opens the same stats window for online and offline identities. */
+#clientWindow tbody tr{cursor:pointer}
+#channels #clientRows .profileLink{gap:0;color:#123f78;text-align:left}
+#clientRows tr:hover .profileLink,#clientRows .profileLink:focus-visible{text-decoration:underline}
+.clientHint,#profileCoverage{color:#383838;font-size:11px}
+#profileHistory{margin:0;min-width:0;border:2px groove white;padding:6px 11px 9px}
+#profileHistory legend{padding:0 4px}
+#profileHistory dl{grid-template-columns:max-content minmax(0,1fr);gap:5px;margin:0}
+#profileHistory dd{font-weight:600;color:#16233b}
+#profileCoverage{margin-top:6px;text-align:right}
+#profileWindow[data-layout=archive] #profileNotice{line-height:1.5}

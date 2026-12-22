@@ -78,7 +78,7 @@ def summary(rows,events,live):
             measured=measured))
     return result
 
-def history(db_uri,clients):
+def history(db_uri,clients,list_refs=None):
     live=defaultdict(list)
     now=time.time()
     for r in clients:
@@ -93,7 +93,7 @@ def history(db_uri,clients):
             WHERE c.server_id=1 AND c.client_totalconnections>0""").fetchall()
     finally:
         db.close()
-    return combined(rows,totals(),live)
+    return combined(rows,totals(),live,list_refs)
 
 ARCHIVE=STATE.with_name('legacy.json')
 LINKS=STATE.with_name('links.json')
@@ -117,10 +117,13 @@ def merge(rows,archive,links):
         output.append(row)
     return output+list(remaining.values())
 
-def combined(rows,events,live):
+def combined(rows,events,live,list_refs=None):
     current=summary([r[:4] for r in rows],events,live)
     pairs=[]
-    for (_,_,_,_,created,identity),row in zip(rows,current):
+    for (dbid,_,_,_,created,identity),row in zip(rows,current):
+        if list_refs is not None:
+            # None means temporarily unavailable. Archive-only rows omit this field.
+            row['profile']=list_refs.get(str(dbid))
         row['firstConnected']=created or None
         pairs.append((identity,row))
     if not ARCHIVE.exists():

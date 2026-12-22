@@ -6,11 +6,11 @@
 <title>The Lounge — TeamSpeak</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="site.css?v=456bca9094a8">
-<link rel="stylesheet" href="viewer.css?v=c7f542ba997e">
+<link rel="stylesheet" href="viewer.css?v=f53f80fd7074">
 <script defer src="windows.js?v=132323ffcecb"></script>
-<script defer src="info.js?v=ba78b1c1886c"></script>
+<script defer src="info.js?v=e8b6d8f61ff5"></script>
 <script defer src="site.js?v=5f2615665453"></script>
-<script defer src="clients.js?v=99685307f52d"></script>
+<script defer src="clients.js?v=56701d9a7a79"></script>
 <script defer src="community.js?v=05c6d8a88d87"></script>
 </head>
 <body>
@@ -69,6 +69,16 @@
 <dialog class="window popup" id="profileWindow" aria-labelledby="profileTitle">
 <div class="caption"><span class="ico clientListIcon"></span><span class="winTitle" id="profileTitle">Client Stats</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
 <div class="body">
+<fieldset id="profileHistory" hidden><legend>Connection history</legend>
+<dl>
+<dt>Status</dt><dd id="profileStatus"></dd>
+<dt>Total connections</dt><dd id="profileCount"></dd>
+<dt>First connected</dt><dd id="profileFirst"></dd>
+<dt>Last seen</dt><dd id="profileLast"></dd>
+<dt>Recorded time</dt><dd id="profileTime"></dd>
+</dl>
+<div id="profileCoverage"></div>
+</fieldset>
 <div id="profileNotice" role="status">Loading client stats…</div>
 <div id="profileContent" hidden>
 <fieldset><legend>Channel activity</legend>
@@ -135,6 +145,7 @@
 <tbody id="clientRows"></tbody></table>
 <p id="clientEmpty">Loading clients…</p>
 </div>
+<div class="clientHint">Select a nickname to open Client Stats.</div>
 <div id="coverage" hidden></div>
 <div class="clientFoot"><span id="clientSummary" role="status"></span><button class="close" data-win="close">Close</button></div>
 </div>
