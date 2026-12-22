@@ -32,3 +32,9 @@ Select a user to see session and idle durations, audio state, and total received
 The socket reader uses fixed server queries, numeric client handles from the live roster, and read-only access to channel descriptions in the local SQLite volume. No client IP, stable client ID, or away message is included in the response. Session timing and traffic counters are public. Descriptions of all channels including private lounges are public. Do not store secrets in them. A basic filter suppresses apparent connection details but cannot detect every sensitive string.
 
 The browser renders a subset of BBCode with DOM nodes. External images are fetched on opening a channel with no referrer, via HTTPS from the hosts permitted by both dist/info.js and server/Caddyfile. Other image links remain clickable. Keep the host lists synchronized. To apply Caddyfile changes on an existing instance, update the bind-mounted file in place and restart only lounge-web.
+
+## Viewer windows
+
+Drag a title bar to move a window, drag an edge or corner to resize, and double-click the title bar to maximize or restore. The windows are independent and can stay open together. Open Server Connection Info from the server row, Server Info button, or Connections menu. Its counters use the existing serverinfo query and report received traffic under In and sent traffic under Out. The public response includes only allowlisted metrics on the first row. The license label reflects the host's verified startup log and should be updated if its license changes.
+
+TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [provided forum image](https://discourse-forums-images.s3.dualstack.us-east-2.amazonaws.com/original/2X/2/269d8bb30efc4bdf5c99f1f27c2aeadc1ca2fa5d.png).

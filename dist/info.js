@@ -109,24 +109,47 @@ function updateUser(){
  counters()
 }
 function showInfo(row){
- const dialog=$('info')
- dialog.classList.toggle('roomInfo',!row.person)
- $('infoTitle').textContent=(row.person?'Connection Info – ':'Channel Description – ')+row.name
- $('infoIcon').className='ico '+(row.person?'orb':'channel')
- $('description').hidden=!!row.person
- $('stats').hidden=!row.person
- $('notice').textContent=''
  if(row.person){
+  $('infoTitle').textContent='Connection Info – '+row.name
   openUser={name:row.name}
   updateUser()
+  showWindow($('info'))
  }else{
+  $('roomTitle').textContent='Channel Description – '+row.name
   $('description').replaceChildren(bbcode(row.description||'No channel description.'))
+  showWindow($('roomWindow'))
+  $('description').scrollTop=0
  }
- dialog.showModal()
- $('description').scrollTop=0
 }
-document.getElementById('info').addEventListener('close',()=>{
- openUser=null
- $('description').replaceChildren()
-})
-setInterval(counters,1000)
+document.getElementById('info').addEventListener('close',()=>{openUser=null})
+document.getElementById('roomWindow').addEventListener('close',()=>document.getElementById('description').replaceChildren())
+function serverClock(){
+ const uptime=data?.[0]?.server?.uptime
+ if(!Number.isFinite(uptime))return
+ const seconds=Math.floor(uptime+(performance.now()-stamp)/1000)
+ $('sUptime').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+  .map((n,i)=>n+' '+['hour','minute','second'][i]+(n===1?'':'s')).join(' ')
+}
+function updateServer(){
+ const stats=data?.[0]?.server
+ $('serverFields').hidden=!stats
+ $('serverNote').textContent=stats?'':'Waiting for live server information…'
+ if(!stats)return
+ $('sName').textContent=stats.name
+ $('sPlatform').textContent=stats.platform
+ $('sPing').textContent=stats.ping==null?'—':Number(stats.ping.toFixed(1))+' ms'
+ $('sLoss').textContent=stats.loss==null?'—':stats.loss.toFixed(2)+' %'
+ serverClock()
+ const labels=['Packets transferred','Bytes transferred','Bandwidth last second','Bandwidth last minute','File transfer bandwidth','File transfer bytes']
+ const rows=stats.traffic.map((pair,i)=>{
+  const tr=tag('tr','')
+  tr.append(tag('td',labels[i]))
+  for(const n of pair){
+   const value=i===0?n?.toLocaleString('en-US'):bytes(n)+(i>=2&&i<=4?'/s':'')
+   tr.append(tag('td',n==null?'—':value))
+  }
+  return tr
+ })
+ $('sTraffic').replaceChildren(...rows)
+}
+setInterval(()=>{counters();if($('serverWindow').open)serverClock()},1000)

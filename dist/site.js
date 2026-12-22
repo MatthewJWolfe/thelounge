@@ -56,7 +56,7 @@ function render(){
  root.prepend(ico('server'))
  const mark=document.createElement('img')
  mark.src='logo.svg';mark.alt=''
- root.append(mark);root.dataset.do='root'
+ root.append(mark);root.dataset.do='server';root.title='Server Connection Info'
  list.append(root)
  function branch(parent,entries){
   const ul=tag('ul','')
@@ -130,14 +130,14 @@ document.addEventListener('click',ev=>{
  for(const menu of pane.querySelectorAll('details'))if(current!==menu)menu.open=false
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()})
-$('min').onclick=()=>pane.classList.toggle('min')
-$('max').onclick=()=>{pane.classList.remove('min');pane.classList.toggle('max')}
+
+
 $('search').oninput=render
 pane.addEventListener('click',async e=>{
  const action=e.target.closest('[data-do]')?.dataset.do
  if(!action)return
  switch(action){
-  case 'dismiss':$('info').close();break
+  case 'server':updateServer();showWindow($('serverWindow'));break
   case 'address':case 'bookmark':{
    const value=action==='address'?'thelounge.to':'https://ts.thelounge.to/#channels'
    try{await navigator.clipboard.writeText(value);eventLine('Copied '+value)}
@@ -170,8 +170,8 @@ async function refresh(){
   $('update').textContent='Connected · '+toronto.format(new Date())+' ET'
   $('count').textContent=total+' online'
   stamp=performance.now()
-  updateUser()
-  const next=JSON.stringify(data.map(({details,...row})=>[row,details?.map(d=>d.state)]))
+  updateUser();updateServer()
+  const next=JSON.stringify(data.map(({details,server,...row})=>[row,details?.map(d=>d.state)]))
   if(lastOnline===null){
    eventLine('Connected to The Lounge.')
    eventLine(total+' online · '+data.filter(x=>!x.heading).length+' channels')
@@ -185,7 +185,7 @@ async function refresh(){
   snapshot=''
   $('count').textContent=''
   data=null
-  updateUser()
+  updateUser();updateServer()
   render()
   $('state').textContent='Unavailable'
   $('total').textContent='—'
@@ -196,8 +196,8 @@ async function refresh(){
 function route(){
  const viewing=location.hash==='#channels'
  $('channels').hidden=!viewing
- if(!viewing)$('info').close()
- if(viewing)pane.classList.remove('min')
+ if(!viewing)document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+ if(viewing)restoreViewer()
  $('home').hidden=viewing
  for(const link of document.querySelectorAll('nav a')){
   if(link.hash===(viewing?'#channels':'#home'))link.setAttribute('aria-current','page')

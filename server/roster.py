@@ -124,12 +124,24 @@ def public(channels,clients,descs=None,average=None):
         raise ValueError('Channel list changed')
     return rooms
 
+def server_stats(row):
+    # Totals are from the server's perspective, so received means In.
+    traffic=[[number(row.get('connection_'+key.format(d))) for d in ('received','sent')]
+             for key in ('packets_{}_total','bytes_{}_total','bandwidth_{}_last_second_total',
+                         'bandwidth_{}_last_minute_total','filetransfer_bandwidth_{}',
+                         'filetransfer_bytes_{}_total')]
+    return dict(name=decode(row.get('virtualserver_name','The Lounge')),
+                platform=decode(row.get('virtualserver_platform','')),
+                uptime=number(row.get('virtualserver_uptime')),
+                ping=number(row.get('virtualserver_total_ping')),
+                loss=number(row.get('virtualserver_total_packetloss_total')),traffic=traffic)
+
 if __name__=='__main__':
     import roles
     roles.connect()
     try:
         channels=roles.run('channellist -icon -flags')
-        average=roles.run('serverinfo')[0].get('virtualserver_total_ping')
+        server=server_stats(roles.run('serverinfo')[0])
         clients=roles.run('clientlist -voice -times -away')
         try:
             details(roles,clients)
@@ -139,7 +151,9 @@ if __name__=='__main__':
             descs=descriptions()
         except sqlite3.Error:
             descs={}
-        rooms=public(channels,clients,descs,average)
+        rooms=public(channels,clients,descs,server['ping'])
+        if rooms:
+            rooms[0]['server']=server
         print(json.dumps(rooms,separators=(',',':')))
     finally:
         roles.ssh.close()

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,noarchive">
 <title>The Lounge — TeamSpeak</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="info.js"></script><script defer src="site.js"></script>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="windows.js"></script><script defer src="info.js"></script><script defer src="site.js"></script>
 </head>
 <body>
 <header>
@@ -17,29 +17,29 @@
 <div class="label tag">TeamSpeak server</div>
 <h1>The<br>Lounge<span>.</span></h1>
 <div class="actions">
-<a class="join" href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 13h4v8H5q-2 0-2-2zm18 0h-4v8h2q2 0 2-2z"/></svg>Connect</a>
+<a class="join" href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener"><img src="teamspeak.png" width="22" height="22" alt="">Connect</a>
 <button id="copy" aria-label="Copy server address"><span>thelounge.to</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></svg></button>
 </div>
 </div>
 <img class="art" src="sound.svg" alt="">
 </section>
 <section id="channels" hidden aria-label="Live channels">
-<div class="titlebar"><span class="ico orb"></span>TeamSpeak<button id="min" title="Minimize">─</button><button id="max" title="Maximize">□</button><a href="#home" title="Close viewer">×</a></div>
+<div class="window" id="viewer"><div class="titlebar"><span class="ico orb"></span>TeamSpeak<button id="min" title="Minimize">─</button><button id="max" title="Maximize">□</button><a href="#home" title="Close viewer">×</a></div>
 <div class="panel">
 <div class="menus">
-<details><summary>Connections</summary><div><a target="_blank" rel="noopener" href="https://tmspk.gg/s/thelounge.to">Connect to The Lounge</a><button data-do="address">Copy server address</button><button data-do="reload">Refresh</button></div></details>
+<details><summary>Connections</summary><div><a target="_blank" rel="noopener" href="https://tmspk.gg/s/thelounge.to">Connect to The Lounge</a><button data-do="server">Server Connection Info</button><button data-do="address">Copy server address</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
 <details><summary>View</summary><div><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
 <details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
 <div class="bar">
-<a href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener" title="Connect to The Lounge"><span class="ico phones"></span></a>
+<a href="https://tmspk.gg/s/thelounge.to" target="_blank" rel="noopener" title="Connect to The Lounge"><span class="ico orb"></span></a>
 <button data-do="address" title="Copy server address"><span class="ico pages"></span></button><button data-do="reload" title="Refresh server"><span class="ico sync"></span></button>
 <button data-do="expand" title="Expand all"><span class="ico more"></span></button><button data-do="collapse" title="Collapse all"><span class="ico less"></span></button>
 <button data-do="find" title="Find channel or user"><span class="ico glass"></span></button>
 <label><input id="occupied" type="checkbox">Hide empty channels</label></div>
-<div class="tabs"><button data-do="root" title="Show server"><span class="ico phones"></span>The Lounge</button></div>
+<div class="tabs"><button data-do="root" title="Show all channels"><span class="ico orb"></span>The Lounge</button><button class="connection" data-do="server" title="Server Connection Info"><span class="ico server"></span>Server Info</button></div>
 <div id="rooms" class="inset" aria-label="Server tree">Connecting…</div>
 <div id="bottom">
 <div id="log" class="inset" aria-label="Viewer events"></div>
@@ -48,9 +48,9 @@
 <input type="search" id="search" aria-label="Find channel or user" placeholder="Find channel or user…">
 <div class="status"><span class="ico orb"></span><span id="update" role="status">Connecting…</span><span id="count"></span></div>
 </div>
-<dialog id="info" aria-labelledby="infoTitle">
-<div class="caption"><span class="ico channel" id="infoIcon"></span><span id="infoTitle"></span><button aria-label="Close window" data-do="dismiss">×</button></div>
-<div class="body">
+</div>
+<dialog class="window popup" id="info" aria-labelledby="infoTitle">
+<div class="caption"><span class="ico orb"></span><span class="winTitle" id="infoTitle">Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div><div class="body">
 <div id="stats">
 <dl>
 <dt>Client name</dt><dd id="nickname"></dd>
@@ -65,11 +65,31 @@
 <tbody id="traffic"></tbody></table>
 </div>
 </div>
-<div id="description" class="inset"></div>
+
 <div id="notice" role="status"></div>
-<button class="close" data-do="dismiss" autofocus>Close</button>
+<button class="close" data-win="close">Close</button>
 </div>
 </dialog>
+<dialog class="window popup" id="roomWindow" aria-labelledby="roomTitle"><div class="caption"><span class="ico orb"></span><span class="winTitle" id="roomTitle">Channel Description</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body"><div id="description" class="inset"></div><button class="close" data-win="close">Close</button></div>
+</dialog>
+<dialog class="window popup" id="serverWindow" aria-labelledby="serverTitle"><div class="caption"><span class="ico orb"></span><span class="winTitle" id="serverTitle">Server Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body">
+<div id="serverFields">
+<dl>
+<dt>Name</dt><dd id="sName"></dd>
+<dt>Platform</dt><dd id="sPlatform"></dd>
+<dt>License</dt><dd>No License</dd>
+<dt>Uptime</dt><dd id="sUptime"></dd>
+<dt>Address</dt><dd>thelounge.to<button data-win="copy" title="Copy server address" aria-label="Copy server address"><span class="ico pages"></span></button></dd>
+<dt>Average ping</dt><dd id="sPing"></dd>
+<dt>Average packet loss</dt><dd id="sLoss"></dd>
+</dl>
+<table><thead><tr><th></th><th>In</th><th>Out</th></tr></thead><tbody id="sTraffic"></tbody></table>
+</div>
+<div id="serverNote" role="status"></div>
+<button class="close" data-win="close">Close</button>
+</div></dialog>
 </section>
 </main>
 <footer>

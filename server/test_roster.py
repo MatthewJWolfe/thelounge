@@ -1,5 +1,5 @@
 import unittest
-from roster import public, status, clean, metrics
+from roster import server_stats, public, status, clean, metrics
 
 class RosterTest(unittest.TestCase):
     def test_minimum_public_data(self):
@@ -34,6 +34,15 @@ class RosterTest(unittest.TestCase):
         self.assertEqual(rows[0]['name'],'')
         self.assertEqual(rows[1]['parent'],0)
         self.assertTrue(rows[1]['default'])
+
+    def test_server(self):
+        stats=server_stats(dict(connection_bytes_received_total='21',connection_bytes_sent_total='54',
+                                virtualserver_total_packetloss_total='0.2',virtualserver_version='private',
+                                virtualserver_password='private',virtualserver_total_ping='10.5'))
+        self.assertEqual(stats['traffic'][1],[21,54])
+        self.assertEqual(stats['ping'],10.5)
+        self.assertEqual(stats['loss'],0.2)
+        self.assertNotIn('private',str(stats))
 
     def test_empty(self):
         self.assertEqual(public([dict(cid='2',channel_name='Lobby')],[])[0]['users'],[])
