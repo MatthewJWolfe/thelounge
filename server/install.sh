@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd /opt/lounge-web
+getent group 9987 >/dev/null || groupadd --gid 9987 lounge-ts-logs
 getent passwd lounge-view >/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin lounge-view
 install -m 644 server/lounge-* /etc/systemd/system/
 systemctl daemon-reload

@@ -1,0 +1,94 @@
+"""Incremental per-identity totals. No raw log lines, names or IPs in saved state."""
+import json
+import os
+import re
+import sqlite3
+import time
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+LOGS=Path('/var/lib/docker/volumes/teamspeak-data/_data/logs')
+STATE=Path('/var/lib/lounge-history/totals.json')
+EVENT=re.compile(rb"^([0-9:. -]+)\|INFO +\|VirtualServer +\|1 +\|client (connected|disconnected) '.*'\(id:([0-9]+)\)(?: |$)")
+
+def consume(events, line):
+    match=EVENT.match(line)
+    if not match:
+        return
+    date,kind,identity=match.groups()
+    try:
+        stamp=datetime.fromisoformat(date.decode().strip()).replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return
+    item=events.setdefault(identity.decode(),dict(starts=[],seconds=0,count=0,last=0))
+    if kind==b'connected':
+        item['starts'].append(stamp)
+    else:
+        item['last']=stamp
+        if item['starts']:
+            start=item['starts'].pop()
+            if stamp>=start:
+                item['seconds']+=stamp-start
+                item['count']+=1
+
+def totals(logs=LOGS,state=STATE):
+    try:
+        cache=json.loads(state.read_text())
+    except (FileNotFoundError,ValueError):
+        cache={'events':{},'files':{}}
+    files=cache['files']
+    for path in sorted(logs.glob('tsserver_*_1.log')):
+        if path.is_symlink() or not path.is_file():
+            continue
+        stat=path.stat()
+        old=files.get(path.name)
+        if old and old['offset']==stat.st_size and old['inode']==stat.st_ino:
+            continue
+        if not old or old['inode']!=stat.st_ino or stat.st_size<old['offset']:
+            for item in cache['events'].values():
+                item['starts']=[]
+            old=files[path.name]={'offset':0,'inode':stat.st_ino}
+        with path.open('rb') as stream:
+            stream.seek(old['offset'])
+            for line in stream:
+                if not line.endswith(b'\n'):
+                    break
+                old['offset']+=len(line)
+                if b'|client ' in line:
+                    consume(cache['events'],line)
+    tmp=state.with_suffix('.tmp')
+    tmp.write_text(json.dumps(cache,separators=(',',':')))
+    os.replace(tmp,state)
+    return cache['events']
+
+def summary(rows,events,live):
+    result=[]
+    for identity,nick,count,login in rows:
+        key=str(identity)
+        if not count or count<1:
+            continue
+        record=events.get(key,{})
+        sessions=live.get(key,[])
+        seen=record.get('last',0)
+        measured=record.get('count',0)+len(sessions)
+        result.append(dict(nickname=nick,connections=count,online=bool(sessions),
+            lastSeen=int(max(seen,login)),loginOnly=not sessions and seen<login,
+            seconds=int(record.get('seconds',0)+sum(sessions)) if measured else None,
+            measured=measured))
+    return result
+
+def history(db_uri,clients):
+    live=defaultdict(list)
+    now=time.time()
+    for r in clients:
+        if r.get('client_type')=='0':
+            elapsed=float(r['connection_connected_time'])/1000 if r.get('connection_connected_time') else now-int(r['client_lastconnected'])
+            live[r['client_database_id']].append(max(0,elapsed))
+    db=sqlite3.connect(db_uri,uri=True,timeout=1)
+    try:
+        rows=db.execute("""SELECT client_id,client_nickname,client_totalconnections,client_lastconnected
+            FROM clients WHERE server_id=1 AND client_totalconnections>0""").fetchall()
+    finally:
+        db.close()
+    return summary(rows,totals(),live)

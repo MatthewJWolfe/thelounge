@@ -38,3 +38,9 @@ The browser renders a subset of BBCode with DOM nodes. External images are fetch
 Use the header to copy the voice server address. The header and live status footer stay visible even when a window is maximized. Drag a title bar to move a window, drag an edge or corner to resize, and double-click the title bar to maximize or restore. The windows are independent and can stay open together. Open Server Connection Info from the server row, Server Info button, or Connections menu. Its counters use the existing serverinfo query and report received traffic under In and sent traffic under Out. The public response includes only allowlisted metrics on the first row. The license label reflects the host's verified startup log and should be updated if its license changes.
 
 TeamSpeak artwork is served locally from dist/teamspeak.png, sourced from the [provided forum image](https://discourse-forums-images.s3.dualstack.us-east-2.amazonaws.com/original/2X/2/269d8bb30efc4bdf5c99f1f27c2aeadc1ca2fa5d.png).
+
+## Tools → Client List
+
+Anyone can search the current server’s retained voice identities, including offline clients. The viewer fetches /api/channels?clients=1 while the window is open. Nicknames and connection counts come from the TeamSpeak database. Last seen uses Toronto time and falls back to the last login when a disconnect is unavailable. Lifetime time sums completed sessions in the retained logs and active session durations. A ≥ marks incomplete coverage. Hover over a total for the number of sessions timed. This excludes history on the previous host.
+
+The existing socket reader uses supplementary group 9987 to read this host’s TeamSpeak logs. Check the volume and group ownership before installing elsewhere. It saves private numeric aggregates and log offsets in /var/lib/lounge-history/totals.json on refresh. Preserve that state across log rotation and deployments. Run python3 -B -m unittest discover -s server for offline tests.

@@ -1,0 +1,94 @@
+const clientWindow=$('clientWindow')
+const clientDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+const clientSort=new Intl.Collator(undefined,{sensitivity:'base',numeric:true})
+let clients=null,clientOrder='lastSeen',ascending=false,loadingClients=false,clientStamp=0
+function lifetime(entry){
+ if(entry.seconds==null)return 'Unavailable'
+ const seconds=entry.seconds+(entry.online?Math.floor((performance.now()-clientStamp)/1000):0)
+ const days=Math.floor(seconds/86400)
+ return (entry.measured!==entry.connections?'≥ ':'')+(days?days+'d ':'')+duration((seconds%86400)*1000,0)
+}
+function drawClients(){
+ if(!clients)return
+ const needle=$('clientFilter').value.trim().toLowerCase()
+ const list=clients.filter(c=>(!$('clientOnline').checked||c.online)&&c.nickname.toLowerCase().includes(needle))
+ list.sort((a,b)=>{
+  const x=a[clientOrder],y=b[clientOrder]
+  if(x==null||y==null)return Number(x==null)-Number(y==null)
+  let order=clientOrder==='nickname'?clientSort.compare(x,y):x-y
+  if(clientOrder==='lastSeen'&&a.online!==b.online)order=Number(a.online)-Number(b.online)
+  return (ascending?order:-order)||clientSort.compare(a.nickname,b.nickname)
+ })
+ const fragment=document.createDocumentFragment()
+ for(const c of list){
+  const row=tag('tr',''),name=tag('td',''),presence=ico(c.online?'person active':'offline')
+  presence.title=c.online?'Online':'Offline'
+  name.append(presence,document.createTextNode(c.nickname))
+  const seen=tag('td',c.online?'Online now':clientDate.format(c.lastSeen*1000)+(c.loginOnly?' (login)':''))
+  if(c.online)seen.className='now'
+  const total=tag('td',lifetime(c))
+  total.title=c.measured+' of '+c.connections+' connections timed'
+  if(c.online)total.dataset.entry=String(clients.indexOf(c))
+  row.append(name,tag('td',c.connections.toLocaleString()),seen,total)
+  fragment.append(row)
+ }
+ $('clientRows').replaceChildren(fragment)
+ $('clientEmpty').hidden=!!list.length
+ $('clientEmpty').textContent=clients.length?'No matching clients.':'No recorded connections.'
+ const partial=list.filter(c=>c.measured!==c.connections)
+ $('coverage').hidden=!partial.length
+ $('coverage').textContent='≥ indicates recorded time only. Some earlier sessions are missing from the logs.'
+ $('clientSummary').textContent=list.length+' of '+clients.length+' clients · '+list.filter(c=>c.online).length+' online'
+}
+async function loadClients(){
+ if(loadingClients||!clientWindow.open||document.hidden)return
+ loadingClients=true
+ $('clientRefresh').disabled=true
+ try{
+  const res=await fetch(endpoint+'?clients=1',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(14000)})
+  if(!res.ok)throw Error()
+  const entries=await res.json()
+  if(!Array.isArray(entries)||entries.some(c=>typeof c.nickname!=='string'))throw Error()
+  if(!clientWindow.open)return
+  clients=entries
+  clientStamp=performance.now()
+  drawClients()
+ }catch{
+  clients=null
+  $('clientRows').replaceChildren()
+  $('clientEmpty').hidden=false
+  $('clientEmpty').textContent='Client list unavailable. Retrying shortly.'
+  $('coverage').hidden=true
+  $('clientSummary').textContent=''
+ }finally{
+  loadingClients=false
+  $('clientRefresh').disabled=false
+ }
+}
+for(const button of clientWindow.querySelectorAll('[data-sort]')){
+ button.onclick=()=>{
+  const field=button.dataset.sort
+  ascending=field===clientOrder?!ascending:field==='nickname'
+  clientOrder=field
+  clientWindow.querySelector('[aria-sort]')?.removeAttribute('aria-sort')
+  button.parentElement.setAttribute('aria-sort',ascending?'ascending':'descending')
+  drawClients()
+ }
+}
+$('clientFilter').oninput=drawClients
+$('clientOnline').onchange=drawClients
+$('clientRefresh').onclick=loadClients
+clientWindow.addEventListener('close',()=>{
+ clients=null
+ $('clientRows').replaceChildren()
+ $('clientEmpty').hidden=false
+ $('clientEmpty').textContent='Loading clients…'
+ $('clientSummary').textContent=''
+ $('coverage').hidden=true
+})
+document.addEventListener('visibilitychange',loadClients)
+setInterval(loadClients,15000)
+setInterval(()=>{
+ if(!clientWindow.open||!clients||document.hidden)return
+ for(const cell of $('clientRows').querySelectorAll('[data-entry]'))cell.textContent=lifetime(clients[cell.dataset.entry])
+},1000)

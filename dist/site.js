@@ -137,6 +137,7 @@ pane.addEventListener('click',async e=>{
  const action=e.target.closest('[data-do]')?.dataset.do
  if(!action)return
  switch(action){
+  case 'clients':showWindow($('clientWindow'));loadClients();break
   case 'server':updateServer();showWindow($('serverWindow'));break
   case 'bookmark':{
    const value='https://thelounge.to/'

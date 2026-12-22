@@ -154,6 +154,11 @@ if __name__=='__main__':
         rooms=public(channels,clients,descs,server['ping'])
         if rooms:
             rooms[0]['server']=server
+            try:
+                from history import history
+                rooms[0]['history']=history(DB,clients)
+            except (OSError,sqlite3.Error,ValueError,KeyError,ImportError):
+                pass
         print(json.dumps(rooms,separators=(',',':')))
     finally:
         roles.ssh.close()

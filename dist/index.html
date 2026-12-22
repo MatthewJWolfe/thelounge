@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,noarchive">
 <title>The Lounge — TeamSpeak</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="windows.js"></script><script defer src="info.js"></script><script defer src="site.js"></script>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="viewer.css"><script defer src="windows.js"></script><script defer src="info.js"></script><script defer src="site.js"></script><script defer src="clients.js"></script>
 </head>
 <body>
 <header>
@@ -19,7 +19,7 @@
 <details><summary>Connections</summary><div><button data-do="server">Server Connection Info</button><button data-do="reload">Refresh</button></div></details>
 <details><summary>Bookmarks</summary><div><button data-do="bookmark">Copy viewer link</button></div></details>
 <details><summary>View</summary><div><button data-do="expand">Expand all</button><button data-do="collapse">Collapse all</button><button data-do="activity">Show / hide log</button></div></details>
-<details><summary>Tools</summary><div><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
+<details><summary>Tools</summary><div><button data-do="clients">Client List</button><button data-do="find">Find channel or user</button><button data-do="clear">Clear log</button></div></details>
 <details><summary>Help</summary><div><button data-do="help">About the viewer</button><a href="https://www.teamspeak.com/en/downloads/" target="_blank" rel="noopener">Download TeamSpeak</a></div></details>
 </div>
 <div class="bar">
@@ -79,6 +79,25 @@
 <div id="serverNote" role="status"></div>
 <button class="close" data-win="close">Close</button>
 </div></dialog>
+<dialog class="window popup" id="clientWindow" aria-labelledby="clientTitle">
+<div class="caption"><span class="ico orb"></span><span class="winTitle" id="clientTitle">Client List</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="body">
+<div class="clientTools"><label for="clientFilter">Nickname</label><input id="clientFilter" type="search" spellcheck="false" placeholder="Search…"><label><input id="clientOnline" type="checkbox">Online only</label><button id="clientRefresh" title="Refresh client list" aria-label="Refresh client list"><span class="ico sync"></span></button></div>
+<div class="inset clientGrid">
+<table aria-label="Client history">
+<thead><tr>
+<th><button data-sort="nickname">Nickname</button></th>
+<th><button data-sort="connections">Total connections</button></th>
+<th aria-sort="descending"><button data-sort="lastSeen">Last seen (Toronto)</button></th>
+<th><button data-sort="seconds">Lifetime duration</button></th>
+</tr></thead>
+<tbody id="clientRows"></tbody></table>
+<p id="clientEmpty">Loading clients…</p>
+</div>
+<div id="coverage" hidden></div>
+<div class="clientFoot"><span id="clientSummary" role="status"></span><button class="close" data-win="close">Close</button></div>
+</div>
+</dialog>
 </section>
 </main>
 <footer>
