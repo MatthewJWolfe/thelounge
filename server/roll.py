@@ -68,7 +68,7 @@ def clean(text):
 
 def outgoing(mode, target, message, *, multiline=False):
     # Stay below the text limit even with multi-byte nicknames.
-    # Only bot-authored help may span lines. Escape each LF on the query wire.
+    # Only bot-formatted replies may span lines. Escape each LF on the query wire.
     text = '\n'.join(map(clean, message.split('\n'))) if multiline else clean(message)
     if len(text.encode()) > 960:
         text = text.encode()[:950].decode('utf8', 'ignore') + '…'

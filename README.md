@@ -139,7 +139,7 @@ For this x86-64 deployment, install the Python files and compile the helper in t
 
 ### Chat command guide
 
-Use `!help` for the list or `!help teams` for an example. Commands work in server chat, occupied channel chat and private chat with a bot. Your original message is visible to everyone in the chat where you type it. **DM a bot for private input**, especially for messages and reminders. A private reply may come from `lounge bot`.
+Use `!help` for the list or `!help teams` for an example. Commands work in server chat, occupied channel chat and private chat with a bot. Your original message is visible to everyone in the chat where you type it. **DM a bot for private input**, especially for messages and reminders. A private reply may come from `lounge bot`. Captain actions sent by DM for a server draft update the shared server chat.
 
 | Example | Result |
 | --- | --- |
@@ -161,8 +161,31 @@ In server chat, `!pick`, `!teams`, `!captains`, `!rolloff` and `!ready` include 
 
 A server ready check is shared across rooms. Reply with `!ready` in server chat or DM it to a bot if you cannot post there. The final result goes to server chat. Channel ready checks run independently and require a reply in that channel.
 
-Game commands never move users or modify permissions. A countdown can skip late ticks when TeamSpeak is busy. Short-lived game and AFK state clears on bot restart.
+Game commands never move users or modify permissions. A countdown can skip late ticks when TeamSpeak is busy. AFK flags, countdowns and ready checks clear on bot restart. Ranked drafts and pending scores persist.
 
 Stats reuse the viewer's read-only checkpoints and verified history links. The bot accepts exact case-insensitive nicknames and refuses ambiguous matches. A tell requires an identity that has joined the current server. Delivery follows its unique ID through renames. The sender's displayed nickname is a label and can change.
 
 Timer and reminder durations accept seconds by default or suffixes s, m, h and d up to 30 days. Use `!timer cancel`, `!remind cancel` or `!tell cancel` to cancel all your pending items of that kind. Each person can have five of each pending. Messages and labels are limited to 180 characters. The service stores pending text and identity keys in a root-only local file at /var/lib/lounge-bot/pending.json. Keep it private. Entries survive restarts and are removed on successful submission to TeamSpeak or seven days after becoming due. Delivery is best effort and does not confirm that a user read the message.
+
+### Ranked captain drafts
+
+1. Start `!draft Rocket League` in channel chat for that room, or in server chat for all available players across rooms. This includes everyone present except bots, Away clients, players marked `!afk` and people in the AFK room. Each TeamSpeak identity counts once. Sit out with `!afk` **before** the draft starts.
+2. The bot chooses random captains for A and B. To specify them, use `!draft Rocket League | Ada | Bob B` with two unique, exact nicknames. `!captains Rocket League` also starts a ranked draft. Bare `!captains`, `!pick` and `!teams 2` still run quick, unranked selections.
+3. The bot lists each team's captain first, shows game-specific Elo, and prompts the next captain. Use `!pick Cal` or `!pick #3`. Numbers stay fixed throughout the draft. Captains pick in the repeating order A, B, B, A. The last available player joins automatically. With two or three players the bot can finish the teams immediately. With an odd roster, one team has one more player.
+4. Use `!match` for a private status update. Team assignments stay fixed through moves and reconnects. Enter captain actions in the original chat. For a server draft, captains can also DM a bot and the update goes to server chat.
+5. After playing, either captain submits `!result A`, `!result B`, `!result draw` or `!result 13-9` (A's score first). The other captain types `!confirm 12` or `!dispute 12`, replacing 12 with the match ID. A dispute clears the proposal so either captain can correct it. Only confirmation records the match and updates everyone’s Elo.
+6. While drafting, the organizer or either captain can use `!cancel 12`. After teams lock, one captain proposes cancellation and the other confirms. Dispute a pending score before proposing cancellation. Unfinished picks expire after 30 minutes of inactivity, locked matches and proposals after 24 hours. Expired and cancelled games have no effect on Elo.
+
+One match can run per shared chat. Overlapping rosters for the same game cannot enter a second ranked match. Names ignore case and extra spaces. Different titles or abbreviations have separate ladders, so agree on a name before starting. Use up to 48 characters (96 UTF-8 bytes) without square brackets or pipes.
+
+| Private reply | What it shows |
+| --- | --- |
+| `!elo Rocket League` | Your rating, rank and win/loss/draw record |
+| `!leaderboard Rocket League` | Top ten players with their records |
+| `!matches Rocket League` | Five most recent confirmed games, with dates in Toronto time |
+| `!match 12` | Recorded teams, outcome, score if provided, Elo changes and resulting ratings |
+| `!games` | Recently played titles with recorded results |
+
+Everyone starts at 1,000 for each game. Expected score for A is `1 / (1 + 10 ** ((averageB - averageA) / 400))`. Each player on A gets `round(32 * (actual - expected))`, and B gets the opposite. Actual score is 1 for a win, 0.5 for a draw or 0 for a loss. Winning by a larger margin does not boost the change. Equal teams gain or lose 16 per player for a decisive result.
+
+The bot stores active drafts, captain approvals, recorded names, identity keys, rosters, results and player ratings privately in `/var/lib/lounge-bot/matches.sqlite3`. Back it up with SQLite's backup API. Ratings follow TeamSpeak identities through nickname changes. Chat users can request match history and standings, but identity keys stay on the host. The public viewer only lists instructions and examples. The bot checks expiry when handling ranked commands and adds no idle polling. Result storage, rating updates and active draft removal share one database transaction.

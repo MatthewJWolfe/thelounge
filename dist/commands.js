@@ -1,11 +1,25 @@
 // A local reference only. Examples are copied verbatim, never submitted to chat.
 const botGuide = [
  ['Games', 'Server chat includes all available players. Channel chat and private draws use your room.', [
-  ['!pick', 'Choose one player at random.', '!pick'],
+  ['!pick', 'Choose a random player. On your draft turn, add an exact nickname or player number to select a teammate.', '!pick', '!pick Bob B', '!pick #3'],
   ['!teams', 'Split players into balanced random teams. The default is two teams.', '!teams 2'],
-  ['!captains', 'Pick two different players as captains.', '!captains'],
+  ['!captains', 'Pick two random captains. Add a game name to start a ranked draft with them.', '!captains', '!captains CS2'],
   ['!ready', 'Start or answer a 60-second ready check in the same chat. You can also message the bot to answer a server check.', '!ready'],
   ['!countdown', 'Count down to GO! Choose 1 to 60 seconds. The default is 5.', '!countdown 10']
+ ]],
+ ['Drafts', 'Captains use !pick in the original chat. For a server draft, they can also DM the bot. Replace 12 with your match ID.', [
+  ['!draft', 'Start a ranked game with all available players in server or channel chat. Captains are random unless you specify two exact nicknames. Away players, !afk users and the AFK room sit out.', '!draft CS2', '!draft CS2 | Ada | Bob B'],
+  ['!match', 'See the teams, remaining players and next captain. Picks follow A, B, B, A, repeating until the bot assigns the last player. Add a match ID for a past result and Elo changes.', '!match', '!match 12'],
+  ['!result', 'As captain, report the winner (A or B), a draw or the score. Always put Team A’s score first. The other captain must confirm.', '!result A', '!result 13-9', '!result draw'],
+  ['!confirm', 'As the other captain, approve the result to record the match and update Elo, or approve a cancellation without changing ratings.', '!confirm 12'],
+  ['!dispute', 'As the other captain, reject a report so it can be corrected. Ratings stay unchanged.', '!dispute 12'],
+  ['!cancel', 'The organizer or a captain can cancel during picks. Once teams are set, one captain requests cancellation and the other confirms.', '!cancel 12']
+ ]],
+ ['Ratings', 'Replies are private. Each game starts at 1,000 Elo. Changes use team averages and a K-factor of 32.', [
+  ['!elo', 'Check your rating, wins, losses and draws for a game.', '!elo CS2'],
+  ['!leaderboard', 'See the top 10 players by Elo for a game.', '!leaderboard CS2'],
+  ['!matches', 'Show the five most recent results for a game.', '!matches CS2'],
+  ['!games', 'List recently played games to find the name of a ladder.', '!games']
  ]],
  ['Rolls', '', [
   ['!roll', 'Roll from 0 to the number you enter, including both ends. The default maximum is 100.', '!roll 100'],

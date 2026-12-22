@@ -45,7 +45,7 @@ class Chat(unittest.TestCase):
                                         unescape(c['client_nickname']),name,args))
 
     def test_all_commands_discoverable_and_private(self):
-        self.assertEqual(len(HELP), 19)
+        self.assertEqual(len(HELP), 29)
         index = self.call('help')
         self.assertEqual(index[:2],(1,1))
         for cmd in HELP:
@@ -55,10 +55,10 @@ class Chat(unittest.TestCase):
     def test_help_lines_in_one_private_query(self):
         index = self.call('help', mode=3)
         self.assertEqual(index[:2], (1,1))
-        self.assertEqual(index[2].count(r'\n'), 5)
+        self.assertEqual(index[2].count(r'\n'), 7)
         self.assertEqual(len(index[2].splitlines()), 1)
         self.assertEqual([line.split()[0] for line in text(index).splitlines()],
-                         ['Games', 'Rolls', 'Stats', 'Server', 'Personal', 'Try'])
+                         ['Games', 'Drafts', 'Ratings', 'Rolls', 'Stats', 'Server', 'Personal', 'Try'])
         self.assertEqual(text(self.call('help teams')), HELP['teams'])
         self.assertEqual(text(self.call('help unknown')), text(index))
         ordinary = Request(2,8,1,'uid','Ada','tell','').private('one\ntwo\\nthree')

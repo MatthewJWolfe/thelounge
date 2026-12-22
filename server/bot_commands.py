@@ -4,18 +4,20 @@ import re
 import sqlite3
 import time
 
+import bot_draft
 from bot_jobs import Jobs, QUEUE, seconds
 from bot_stats import Usage, duration, summary
 from roll import display_name, outgoing, roll, unescape
 
 
 SCOPE = ' Server chat includes available players across all channels. Channel chat stays local.'
-SERVER_CHAT = (3, 1)
+SERVER_CHAT = bot_draft.SERVER
 
 HELP = {
-    'pick': '!pick chooses one available player.' + SCOPE,
+    **bot_draft.HELP,
+    'pick': '!pick chooses a random player. On your draft turn use !pick Bob B or !pick #3.' + SCOPE,
     'teams': '!teams 2 splits available players into balanced random teams.' + SCOPE,
-    'captains': '!captains picks two distinct available players.' + SCOPE,
+    'captains': '!captains picks two players. !captains CS2 starts a ranked draft with random captains.' + SCOPE,
     'ready': '!ready starts a 60s check. Reply in the same chat or DM !ready for a server check.' + SCOPE,
     'countdown': '!countdown 10 starts a countdown with a final 3, 2, 1, GO! Use 1–60 seconds.',
     'roll': '!roll 100 rolls from 0 through 100 inclusive. Default 100.',
@@ -34,6 +36,8 @@ HELP = {
     'tell': '!tell "Player One" hello delivers privately when online. DM the bot to keep your input private. !tell cancel clears yours.',
 }
 INDEX = ('Games • !pick !teams !captains !ready !countdown\n'
+         'Drafts • !draft !match !result !confirm !dispute !cancel\n'
+         'Ratings • !elo !leaderboard !matches !games\n'
          'Rolls • !roll !rolloff\n'
          'Stats • !stats !seen !duo\n'
          'Server • !ping !uptime !server\n'
@@ -54,6 +58,7 @@ class Lounge:
     def __init__(self, bot, draw, path=QUEUE, clock=time.time):
         self.bot, self.draw, self.clock = bot, draw, clock
         self.jobs = Jobs(path)
+        self.drafts = bot_draft.Drafts(path.with_name('matches.sqlite3'))
         self.away = {}
         self.checks = {}
         self.countdowns = {}
@@ -71,7 +76,7 @@ class Lounge:
         cmd, args = req.command, req.args
         if cmd == 'help':
             return req.private(HELP.get(args.lower().lstrip('!'), INDEX), multiline=True)
-        if args and cmd in {'afk','back','pick','captains','rolloff','ready','ping','server','uptime'}:
+        if args and cmd in {'afk','back','rolloff','ready','ping','server','uptime'}:
             raise Usage(HELP[cmd])
         if cmd in {'ping','uptime','server'}:
             return req.reply(self.server(cmd))
@@ -94,6 +99,11 @@ class Lounge:
             self.away.pop(req.sender, None)
             extra = ' Clear Away in TeamSpeak to join games.' if me.get('client_away') == '1' else ''
             return req.reply(f'{req.name} is back.' + extra)
+        if cmd in bot_draft.HELP or (args and cmd in {'pick','captains'}):
+            players = None
+            if cmd in ('draft','captains'):
+                players = self.available(online, int(me['cid']), req.mode == 3)
+            return self.drafts.handle(req, players, self.draw, now)
         if cmd in GAMES:
             return self.game(req, online, me, now)
         raise Usage(INDEX)
@@ -110,12 +120,7 @@ class Lounge:
         return (f"The Lounge • thelounge.to • Toronto • {count}/{row['virtualserver_maxclients']} in voice"
                 f" • {avg} • uptime {duration(row['virtualserver_uptime'])}")
 
-    def game(self, req, online, me, now):
-        room = int(me['cid'])
-        if self.bot.names.get(room, '').casefold() == 'afk':
-            raise Usage('Join a voice channel outside AFK first.')
-        # A private !ready may answer an existing server check, never start one.
-        server = req.mode == 3 or (req.mode == 1 and req.command == 'ready')
+    def available(self, online, room, server):
         players = {}
         for c in online:
             cid = int(c['cid'])
@@ -126,6 +131,15 @@ class Lounge:
             uid = unescape(c['client_unique_identifier'])
             if uid and c.get('client_away') != '1' and self.away.get(int(c['clid'])) != uid:
                 players.setdefault(uid, display_name(c['client_nickname']))
+        return players
+
+    def game(self, req, online, me, now):
+        room = int(me['cid'])
+        if self.bot.names.get(room, '').casefold() == 'afk':
+            raise Usage('Join a voice channel outside AFK first.')
+        # A private !ready may answer an existing server check, never start one.
+        server = req.mode == 3 or (req.mode == 1 and req.command == 'ready')
+        players = self.available(online, room, server)
         if req.uid not in players:
             raise Usage('Use !back and clear Away in your client to join games.')
         # Keep all players visible even when a full room uses long Unicode names.
