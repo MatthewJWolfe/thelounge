@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from roll import Commands, MAXIMUM, USAGE, escape, parse, roll, unescape
-from lounge_bot import Bot
+from lounge_bot import Bot, Session, bot_name
 
 
 def event(msg, mode=2, sender=17, name='Ada'):
@@ -106,3 +106,37 @@ class Rolls(unittest.TestCase):
         bot.notify(primary,b'notifyclientleftview clid=77',True)
         bot.reconcile(30)
         self.assertEqual(set(bot.rooms),{1})
+
+
+class ListenerNames(unittest.TestCase):
+    def test_channel_names(self):
+        self.assertEqual(bot_name('Default'), 'Default bot')
+        self.assertEqual(bot_name('Fat Guard'), 'Fat Guard bot')
+        self.assertEqual(bot_name('2014-2026'), '2014-2026 bot')
+        self.assertEqual(bot_name('There is always a lighthouse'), 'There is always…lighthouse bot')
+        self.assertLessEqual(len(bot_name('x'*40, ' #123')), 30)
+
+    def test_follows_renames_without_changing_other_rooms(self):
+        bot = Bot(lambda: 1)
+        listener = Session.__new__(Session)
+        listener.room = 8
+        listener.run = Mock()
+        bot.primary = Mock()
+        bot.rooms[8] = listener
+        bot.primary.run.return_value = [dict(cid='8',channel_name=escape('A | B'))]
+        bot.refresh_names()
+        listener.run.assert_called_once_with('clientupdate client_nickname='+escape('A | B bot'))
+        bot.notify(bot.primary, b'notifychanneledited cid=8 channel_name=New', True)
+        self.assertTrue(bot.names_dirty)
+        bot.primary.run.return_value = [dict(cid='8',channel_name='New')]
+        bot.refresh_names()
+        bot.refresh_names()
+        self.assertEqual(listener.run.call_count, 2)
+        self.assertEqual(listener.run.call_args.args[0], 'clientupdate client_nickname='+escape('New bot'))
+
+    def test_duplicate_name_fallback(self):
+        session = Session.__new__(Session)
+        session.room = 6
+        session.run = Mock(side_effect=[RuntimeError(), []])
+        session.rename('Hangout')
+        self.assertEqual(session.run.call_args.args[0], 'clientupdate client_nickname='+escape('Hangout #6 bot'))

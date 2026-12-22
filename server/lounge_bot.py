@@ -7,7 +7,18 @@ import time
 from channel_time import apply_event, snapshot
 from live import Feed
 from query_pace import paced
-from roll import Commands, Seed, escape
+from roll import Commands, Seed, escape, unescape
+
+
+def bot_name(channel, suffix=''):
+    label = ''.join(c if c.isprintable() else ' ' for c in channel).strip() or 'Channel'
+    # Keep both ends of long names to distinguish similarly named channels.
+    space = 30 - len(suffix) - len(' bot')
+    if len(label) > space:
+        end = min(10, (space - 1) * 2 // 5)
+        label = label[:space-1-end].rstrip() + '…' + label[-end:].lstrip()
+    return label + suffix + ' bot'
+
 
 
 class Session:
@@ -39,14 +50,29 @@ class Session:
     def close(self):
         self.ssh.close()
 
+    def rename(self, channel):
+        if getattr(self, 'named_for', None) == channel:
+            return
+        # Query nicknames share a namespace with users and other channels.
+        for name in (bot_name(channel), bot_name(channel, f' #{self.room}'), f'Channel {self.room} bot'):
+            try:
+                self.run('clientupdate client_nickname='+escape(name))
+            except RuntimeError:
+                continue
+            self.named_for = channel
+            return
+        print('Nickname unavailable for room', self.room, flush=True)
+
     def listen(self, bot, primary):
-        name = 'Lounge Bot' if primary else f'Lounge Bot {self.room}'
-        self.run('clientupdate client_nickname='+escape(name))
         if primary:
             self.run('servernotifyregister event=server')
             self.run('servernotifyregister event=channel id=0')
             self.run('servernotifyregister event=textserver')
         self.feed.on_notify = lambda line: bot.notify(self, line, primary)
+        if primary:
+            bot.refresh_names()
+        else:
+            self.rename(bot.names.get(self.room, f'Channel {self.room}'))
         self.run(f'servernotifyregister event=textchannel id={self.room}')
 
 
@@ -59,11 +85,25 @@ class Bot:
         self.retry = {}
         self.keep_until = {}
         self.primary = None
+        self.names = {}
+        self.names_dirty = False
+
+    def refresh_names(self):
+        # Run outside notification callbacks to avoid interleaved Query replies.
+        self.names_dirty = False
+        self.names = {int(r['cid']): unescape(r['channel_name'])
+                      for r in self.primary.run('channellist')}
+        for room, session in list(self.rooms.items()):
+            if room in self.names:
+                session.rename(self.names[room])
 
     def notify(self, session, line, primary):
         if line.startswith(b'notifytextmessage '):
             self.commands.notify(line, session.room, server=primary, own_id=session.id)
         elif primary:
+            if line.startswith((b'notifychannelcreated ', b'notifychanneledited ')):
+                self.names_dirty = True
+                return
             if line.startswith(b'notifyclientmoved '):
                 for row in line.split(b'|'):
                     fields = dict(part.split(b'=', 1) for part in row.split() if b'=' in part)
@@ -137,6 +177,8 @@ class Bot:
                 if now >= self.refresh:
                     self.active = snapshot(self.primary.run('clientlist'))
                     self.refresh = now + 90
+                if self.names_dirty:
+                    self.refresh_names()
                 self.reconcile(now)
                 channels = {s.feed.ch:s for s in self.rooms.values()}
                 ready, _, _ = select.select(list(channels), [], [], 0 if self.commands.queue else 1)
@@ -169,7 +211,6 @@ def self_test(draw):
     # Isolated private round trip between two owned Query sessions. Production
     # subscribes only to server and channel messages.
     import re
-    from roll import unescape
     bot = Session()
     try:
         client = Session()
