@@ -28,7 +28,7 @@
 <button data-do="expand" title="Expand all"><span class="ico more"></span></button><button data-do="collapse" title="Collapse all"><span class="ico less"></span></button>
 <button data-do="find" title="Find channel or user"><span class="ico glass"></span></button>
 <label><input id="occupied" type="checkbox">Hide empty channels</label></div>
-<div class="tabs"><button data-do="root" title="Show all channels"><span class="ico orb"></span>The Lounge</button><button class="clientListButton" data-do="clients" aria-haspopup="dialog" aria-controls="clientWindow"><span class="ico person" aria-hidden="true"></span>Client List</button><button class="connection" data-do="server" title="Server Connection Info"><span class="ico server"></span>Server Info</button></div>
+<div class="tabs"><button data-do="root" title="Show all channels"><span class="ico orb"></span>The Lounge</button><button class="clientListButton" data-do="clients" aria-haspopup="dialog" aria-controls="clientWindow"><span class="ico clientListIcon" aria-hidden="true"></span>Client List</button><button class="connection" data-do="server" title="Server Connection Info"><span class="ico server"></span>Server Info</button></div>
 <div id="rooms" class="inset" aria-label="Server tree">Connecting…</div>
 <div id="bottom">
 <div id="log" class="inset" aria-label="Viewer events"></div>
@@ -39,7 +39,7 @@
 </div>
 </div>
 <dialog class="window popup" id="info" aria-labelledby="infoTitle">
-<div class="caption"><span class="ico orb"></span><span class="winTitle" id="infoTitle">Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div><div class="body">
+<div class="caption"><span class="ico infoIcon"></span><span class="winTitle" id="infoTitle">Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div><div class="body">
 <div id="stats">
 <dl>
 <dt>Client name</dt><dd id="nickname"></dd>
@@ -59,10 +59,10 @@
 <button class="close" data-win="close">Close</button>
 </div>
 </dialog>
-<dialog class="window popup" id="roomWindow" aria-labelledby="roomTitle"><div class="caption"><span class="ico orb"></span><span class="winTitle" id="roomTitle">Channel Description</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<dialog class="window popup" id="roomWindow" aria-labelledby="roomTitle"><div class="caption"><span class="ico roomIcon"></span><span class="winTitle" id="roomTitle">Channel Description</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
 <div class="body"><div id="description" class="inset"></div><button class="close" data-win="close">Close</button></div>
 </dialog>
-<dialog class="window popup" id="serverWindow" aria-labelledby="serverTitle"><div class="caption"><span class="ico orb"></span><span class="winTitle" id="serverTitle">Server Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<dialog class="window popup" id="serverWindow" aria-labelledby="serverTitle"><div class="caption"><span class="ico infoIcon"></span><span class="winTitle" id="serverTitle">Server Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
 <div class="body">
 <div id="serverFields">
 <dl>
@@ -80,7 +80,7 @@
 <button class="close" data-win="close">Close</button>
 </div></dialog>
 <dialog class="window popup" id="clientWindow" aria-labelledby="clientTitle">
-<div class="caption"><span class="ico orb"></span><span class="winTitle" id="clientTitle">Client List</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
+<div class="caption"><span class="ico listIcon"></span><span class="winTitle" id="clientTitle">Client List</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div>
 <div class="body">
 <div class="clientTools"><label for="clientFilter">Nickname</label><input id="clientFilter" type="search" spellcheck="false" placeholder="Search…"><label><input id="clientOnline" type="checkbox">Online only</label><button id="clientRefresh" title="Refresh client list" aria-label="Refresh client list"><span class="ico sync"></span></button></div>
 <div class="inset clientGrid">

@@ -20,7 +20,7 @@ summary::-webkit-details-marker{display:none}
 .bar{height:35px;box-shadow:inset 0 -1px #888,0 1px white}
 .bar:before{content:"";height:26px;width:3px;box-shadow:var(--raised);margin-right:4px}
 #channels .bar :is(a,button){width:30px;height:29px;justify-content:center}
-.bar .ico{transform:scale(1.32)}
+
 .bar button:first-child{margin-right:6px;border-right:1px solid #888}
 .bar label{margin-left:auto;white-space:nowrap;cursor:pointer}
 .bar input{width:13px;height:13px;accent-color:#124582}
@@ -32,8 +32,25 @@ summary::-webkit-details-marker{display:none}
 #channels .tabs button:first-child{border-bottom:0;box-shadow:inset 1px 1px white,inset -1px 0 #111,inset -2px 0 #888}
 .inset,#search{padding:5px;background:white;box-shadow:var(--sunken);overflow:auto;scrollbar-color:#aaa69e #eee;overscroll-behavior:contain}
 #rooms{min-height:190px;padding-bottom:13px}
-.ico{display:inline-block;flex:none;width:16px;height:16px;background:url(icons.svg) 0 0 no-repeat}
-.server{background-position:-16px 0}.channel{background-position:-32px 0}.person{background-position:-48px 0}.house{background-position:-64px 0}.phones{background-position:-80px 0}.pages{background-position:-96px 0}.sync{background-position:-112px 0}.more{background-position:-128px 0}.less{background-position:-144px 0}.glass{background-position:-160px 0}.chat{background-position:-176px 0}
+/* Original 16px TSIcons artwork, in the order documented in README.md. */
+.ico,#log div:before{display:inline-block;flex:none;width:16px;height:16px;background:url(ts-default.png) 0 0 no-repeat}
+.channel{background-position:-16px 0}
+.house{background-position:-32px 0}
+.person{background-position:-48px 0}
+.person.muted{background-position:-64px 0}
+.person.deafened{background-position:-80px 0}
+.person.away{background-position:-96px 0}
+.chat{background-position:-112px 0}
+.less{background-position:-128px 0}
+.more{background-position:-144px 0}
+.glass{background-position:-160px 0}
+.sync{background-position:-176px 0}
+.clientListIcon{background-position:-192px 0}
+.offline{background-position:-208px 0}
+.infoIcon{background-position:-224px 0}
+#log div:before{content:"";background-position:-240px 0;vertical-align:middle;margin-right:4px}
+.listIcon{background-position:-256px 0}
+.roomIcon{background-position:-272px 0}
 #rooms ul{margin:0;padding:0 0 0 20px;list-style:none}
 #rooms li{position:relative}
 #rooms li:before,#rooms li:after{content:"";position:absolute;left:-13px;pointer-events:none}
@@ -51,18 +68,16 @@ summary::-webkit-details-marker{display:none}
 .rule:before,.rule:after{content:"";flex:1;height:1px;background:#111}
 #channels .rule{margin-left:0;padding-right:2px}
 #log{margin-top:5px;height:108px;color:#164265;line-height:16px;overflow-y:scroll;overflow-wrap:anywhere}
-#log div:before{content:"◆";color:#848484;font-size:10px;margin-right:6px}
 #log time{color:#505965;margin-right:4px}
 .lower{padding-top:1px}
 #search{margin:5px 0 0;border:none;width:100%;font:inherit;height:23px;border-radius:0}
 .status{gap:5px;padding:5px 2px 0}
 #channels #update{font:inherit}
 #count{margin-left:auto;border-left:1px solid #999;padding-left:8px}
-@media(max-width:600px){#channels .bar :is(a,button){width:25px}.bar .ico{transform:scale(1.1)}.bar label{font-size:11px}.menus details:nth-child(3) div{left:-48px}}
+@media(max-width:600px){#channels .bar :is(a,button){width:25px}.bar label{font-size:11px}.menus details:nth-child(3) div{left:-48px}}
 #channels #rooms>.node{width:100%}
 #channels .rule:empty{gap:0}
-#rooms .person,.popup .person{background-image:url(presence.svg)}
-.person.active{background-position:0 0}.person.muted{background-position:-16px 0}.person.deafened{background-position:-32px 0}.person.away{background-position:-48px 0}
+
 .popup{width:min(365px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;padding:0;border:1px solid #707070;border-radius:7px;background:var(--face);font:inherit;color:black;box-shadow:0 10px 34px #0004}
 #info::backdrop{background:#10253b25}
 #roomWindow{width:min(550px,96vw)}
@@ -178,8 +193,7 @@ summary::-webkit-details-marker{display:none}
 #clientWindow td:is(:nth-child(2),:last-child){text-align:right}
 #clientWindow td:first-child{min-width:145px}
 #clientWindow td .ico{vertical-align:middle;margin-right:6px}
-#clientWindow .offline{background:url(presence.svg) no-repeat 0 0;filter:grayscale(1);opacity:.5}
-#clientWindow .active{background:url(presence.svg) no-repeat 0 0}
+
 #clientWindow .now{color:#155b2b;font-weight:600}
 #clientWindow tbody tr:hover{background:#e6f0fa}
 #clientEmpty{text-align:center;padding:10px;color:#424242}

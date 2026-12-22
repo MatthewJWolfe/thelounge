@@ -64,3 +64,11 @@ The service stores current-to-legacy identity links privately in /var/lib/lounge
 Visible tabs receive server-sent events at /api/channels?events=1. The browser closes the stream when hidden and reconnects on return. If streaming fails, it requests a snapshot and retries. Caddy must forward the stream without buffering. The loopback API allows up to 128 simultaneous streams and closes its shared reader shortly after the last request. The client history is available separately and is excluded from the stream.
 
 Join, departure and move notifications trigger an immediate roster update. This server does not offer an audio event subscription. While users are online and the viewer is active, one shared clientlist query checks mute, output mute and away flags about once per second. A rotating clientinfo request checks additional output-only status. A full refresh every 15 seconds reconciles metadata, connection statistics and missed events. Run curl -N 'https://thelounge.to/api/channels?events=1' to inspect the live feed.
+
+## Viewer icons
+
+The original artwork comes from [Teamspeak 3 Default by _ezmana](https://tsicons.com/detail/teamspeak-3-default#icons). The file dist/ts-default.png contains the original 16×16 PNG pixels in one horizontal strip. The viewer keeps its separately provided TeamSpeak logo, The Lounge branding and live channel badges.
+
+The strip uses the following 16x16_ names from left to right.
+
+server_green, channel_green_subscribed, default, player_off, input_muted, output_muted, away, channel_chat, channel_collapse_all, channel_expand_all, find, check_update, permissions_clients, myts_account_offline, info, down, listview, channel_green
