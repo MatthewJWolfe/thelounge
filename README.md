@@ -127,9 +127,9 @@ Only timestamped events contribute to the graph. Lifetime totals can exceed char
 
 ## TeamSpeak chat bot
 
-Use `!roll 100` in server chat or an occupied voice channel's text chat. Both endpoints are possible. A bare `!roll` uses 100. The optional maximum is a nonnegative whole number up to 9223372036854775807. Replies name the sender and stay in the originating chat. Normal TeamSpeak chat permissions apply. The public website is read-only.
+Use `!roll` or `!roll 100` in server chat or an occupied voice channel's text chat to roll from 1 through 100. Choose a positive whole number up to 9223372036854775807 as the maximum. For example, `!roll 6` gives each number from 1 through 6 an equal chance. Replies name the sender and stay in the originating chat. Normal TeamSpeak chat permissions apply. The public website is read-only.
 
-Each draw combines a fresh Intel RDSEED sample exposed by the AWS host with independent operating system randomness. Rejection sampling discards values above the maximum. The bot refuses a roll if it cannot obtain hardware entropy. It does not send player data to a randomness provider.
+Each draw combines a fresh Intel RDSEED sample exposed by the AWS host with independent operating system randomness. For `!roll N`, rejection sampling selects a value from 0 through N − 1 and the bot adds 1 to the result. The bot refuses a roll if it cannot obtain hardware entropy. It does not send player data to a randomness provider.
 
 The server and default channel listener is named `lounge bot`. Each other listener uses the channel name followed by ` bot` and follows channel renames. Names over 30 characters are shortened in the middle. If a nickname is taken, the listener adds the channel ID before the suffix.
 

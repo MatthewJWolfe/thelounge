@@ -20,7 +20,7 @@ HELP = {
     'captains': '!captains picks two players. !captains CS2 starts a ranked draft with random captains.' + SCOPE,
     'ready': '!ready starts a 60s check. Reply in the same chat or DM !ready for a server check.' + SCOPE,
     'countdown': '!countdown 10 starts a countdown with a final 3, 2, 1, GO! Use 1–60 seconds.',
-    'roll': '!roll 100 rolls from 0 through 100 inclusive. Default 100.',
+    'roll': '!roll gives a number from 1 to 100. Use !roll 6 to roll from 1 to 6, inclusive.',
     'rolloff': '!rolloff rolls 0–100 per player, highest first.' + SCOPE,
     'stats': '!stats or !stats nickname shows recorded connection totals.',
     'seen': '!seen nickname shows online status or the most recent known activity in Toronto time.',

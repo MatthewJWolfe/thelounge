@@ -32,14 +32,44 @@ class Rolls(unittest.TestCase):
             self.assertEqual(len(set(accepted.count(k) for k in range(limit+1))), 1)
 
     def test_parsing(self):
-        for message, expected in [('!roll',100), ('!roll 100',100),(' !RoLL  06 ',6),('!roll 0',0),
+        for message, expected in [('!roll',100), ('!roll 100',100),(' !RoLL  06 ',6),('!roll 0',-1),
+                                  ('!roll 00',-1),('!roll 1',1),('!roll '+str(MAXIMUM),MAXIMUM),
                                   ('!roll -1',-1),('!roll 2.5',-1),('!roll 1 3',-1),('!roll 1e5',-1),
                                   ('!roll '+str(1<<63),-1),('!roll '+'9'*10000,-1),
                                   ('!roller',None),('ordinary chat',None),('a !roll 5',None),('',None)]:
             self.assertEqual(parse(message),expected)
 
+    def test_positive_rolls_are_uniform(self):
+        for command, limit in [('!roll',100), ('!roll 100',100), ('!roll 6',6), ('!roll 1',1)]:
+            # Exhaust all byte values and count only first draws accepted by the sampler.
+            scores = []
+            for raw in range(256):
+                c = Commands(iter([raw]).__next__)
+                c.notify(event(command), 8)
+                try:
+                    reply = c.next_reply()
+                except StopIteration:
+                    continue
+                message = unescape(reply[2].split(' msg=', 1)[1])
+                self.assertTrue(message.endswith(f' (1-{limit})'), message)
+                scores.append(int(message.split()[2]))
+            self.assertEqual(set(scores), set(range(1, limit+1)), command)
+            self.assertEqual(len({scores.count(n) for n in set(scores)}), 1, command)
+
+    def test_roll_zero_is_rejected_without_drawing(self):
+        draw = Mock(return_value=0)
+        c = Commands(draw)
+        c.notify(event('!roll 0'), 8)
+        self.assertTrue(unescape(c.next_reply()[2]).endswith(USAGE))
+        draw.assert_not_called()
+
+    def test_roll_can_reach_largest_supported_value(self):
+        c = Commands(lambda: MAXIMUM - 1)
+        c.notify(event(f'!roll {MAXIMUM}'), 8)
+        self.assertTrue(unescape(c.next_reply()[2]).endswith(f' rolled {MAXIMUM} (1-{MAXIMUM})'))
+
     def test_channel_and_server_routing(self):
-        bot = Bot(lambda:100)
+        bot = Bot(lambda:99)
         bot.primary = SimpleNamespace(id=31,room=1,run=Mock())
         room = SimpleNamespace(id=32,room=8,run=Mock())
         bot.rooms = {1:bot.primary,8:room}
@@ -47,8 +77,8 @@ class Rolls(unittest.TestCase):
         bot.notify(bot.primary,event('!roll 100',3,18),True)
         bot.dispatch()
         bot.dispatch()
-        room.run.assert_called_once_with(r'sendtextmessage targetmode=2 target=8 msg=Ada\srolled\s100\s(0-100)')
-        bot.primary.run.assert_called_once_with(r'sendtextmessage targetmode=3 target=1 msg=Ada\srolled\s100\s(0-100)')
+        room.run.assert_called_once_with(r'sendtextmessage targetmode=2 target=8 msg=Ada\srolled\s100\s(1-100)')
+        bot.primary.run.assert_called_once_with(r'sendtextmessage targetmode=3 target=1 msg=Ada\srolled\s100\s(1-100)')
         bot.notify(room,event('!roll 1',1),False)
         bot.notify(room,event('!roll 1',3),False)
         bot.notify(room,event('!roll 1',2,32),False)
@@ -62,7 +92,7 @@ class Rolls(unittest.TestCase):
         self.assertNotIn('\n', text)
         self.assertNotIn('[', text)
         self.assertEqual(len(text.split()),4)
-        self.assertTrue(unescape(text).endswith(' rolled 0 (0-12)'))
+        self.assertTrue(unescape(text).endswith(' rolled 1 (1-12)'))
         c.notify(event('!roll 100|clientmove clid=123',sender=2),10)
         self.assertTrue(unescape(c.next_reply()[2]).endswith(USAGE))
 

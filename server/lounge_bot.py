@@ -267,8 +267,8 @@ def self_test(draw):
                 raise RuntimeError('Unexpected self-test target')
             bot.run(command)
             list(client.feed.read(5))
-            m = re.search(r' rolled ([0-9]+) \(0-100\)$',received[0])
-            if len(received) != 1 or not m or not 0 <= int(m[1]) <= 100:
+            m = re.search(r' rolled ([0-9]+) \(1-100\)$',received[0])
+            if len(received) != 1 or not m or not 1 <= int(m[1]) <= 100:
                 raise RuntimeError('Unexpected self-test result')
             print('Private round trip OK, sample roll:', int(m[1]))
         finally:

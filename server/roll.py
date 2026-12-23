@@ -8,7 +8,7 @@ import secrets
 import time
 
 MAXIMUM = (1 << 63) - 1
-USAGE = 'Use !roll or !roll 100. Enter a whole number from 0 to 9223372036854775807.'
+USAGE = f'Use !roll or !roll 100. Enter a whole number from 1 to {MAXIMUM}.'
 
 
 class Seed:
@@ -44,7 +44,7 @@ def parse(message):
         return 100
     if len(fields) == 2 and re.fullmatch('[0-9]{1,19}', fields[1]):
         maximum = int(fields[1])
-        if maximum <= MAXIMUM:
+        if 1 <= maximum <= MAXIMUM:
             return maximum
     return -1
 
@@ -145,12 +145,13 @@ class Commands:
             if request.command != 'roll':
                 return self.handler.handle(request)
             maximum = parse('!roll ' + request.args)
-            if maximum < 0:
+            if maximum < 1:
                 message = USAGE
             else:
                 try:
-                    n = roll(maximum, self.draw)
-                    message = f'{request.name} rolled {n} (0-{maximum})'
+                    # Keep the shared sampler zero-based for shuffles and player selection.
+                    n = roll(maximum - 1, self.draw) + 1
+                    message = f'{request.name} rolled {n} (1-{maximum})'
                 except OSError:
                     message = 'Roll unavailable. Please try again.'
             return request.reply(message)

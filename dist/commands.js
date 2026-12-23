@@ -22,7 +22,7 @@ const botGuide = [
   ['!games', 'List recently played games to find the name of a ladder.', '!games']
  ]],
  ['Rolls', '', [
-  ['!roll', 'Roll from 0 to the number you enter, including both ends. The default maximum is 100.', '!roll 100'],
+  ['!roll', 'Roll from 1 to the number you enter, including both ends. The default maximum is 100.', '!roll', '!roll 100', '!roll 6'],
   ['!rolloff', 'Roll 0–100 for each available player and rank the results. Use server chat for all rooms or channel chat for your room.', '!rolloff']
  ]],
  ['Stats', 'The bot replies privately. Use exact nicknames without quotes.', [
