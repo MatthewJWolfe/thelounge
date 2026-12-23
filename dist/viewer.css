@@ -52,18 +52,20 @@ summary::-webkit-details-marker{display:none}
 .listIcon{background-position:-256px 0}
 .roomIcon{background-position:-272px 0}
 #rooms ul{margin:0;padding:0 0 0 20px;list-style:none}
-#rooms li{position:relative}
+#rooms li{position:relative;--row-height:19px}
+/* TeamSpeak uses three spacer rows for a heading: rule, label, rule. */
+#rooms li:has(>.branch>.rule){--row-height:15px}
 #rooms li:before,#rooms li:after{content:"";position:absolute;left:-13px;pointer-events:none}
 #rooms li:before{top:0;bottom:0;border-left:1px dotted #777}
-#rooms li:last-child:before{bottom:auto;height:10px}
-#rooms li:after{width:12px;border-top:1px dotted #777;top:9px}
-.branch{position:relative;min-height:19px}
+#rooms li:last-child:before{bottom:auto;height:calc((var(--row-height) + 1px)/2)}
+#rooms li:after{width:12px;border-top:1px dotted #777;top:calc((var(--row-height) - 1px)/2)}
+.branch{position:relative;min-height:var(--row-height)}
 #channels .toggle{position:absolute;z-index:1;left:-17px;width:9px;height:9px;border:1px solid #808080;background:white;justify-content:center;font:11px/8px monospace}
 .toggle:after{content:"";position:absolute;inset:-5px}
-#channels .node{flex:1;min-width:0;text-align:left;height:19px;padding:0 3px 0 1px;gap:5px}
+#channels .node{flex:1;min-width:0;text-align:left;height:var(--row-height,19px);padding:0 3px 0 1px;gap:5px}
 .node span:not(.ico),#choice{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #channels .node.selected{background:#eee}
-#channels .node:hover{background:#e5f1fb}
+#channels .node:enabled:hover{background:#e5f1fb}
 .node>canvas,.node>img,.node .house{height:16px;width:16px;margin-left:auto}
 .node .groupIcons{display:flex;align-items:center;gap:2px;margin-left:auto;flex:none}
 .node .groupBadge{display:block;position:relative;width:16px;height:16px;flex:none;background:url(group-icons.png) no-repeat}
@@ -77,8 +79,8 @@ summary::-webkit-details-marker{display:none}
 .groupBadge[data-art="member"]{background-image:url(ts-default.png);background-position:-192px 0}
 .node .groupBadge:has(canvas){background:none}
 .groupBadge canvas{display:block;width:16px;height:16px}
-.rule:before,.rule:after{content:"";flex:1;height:1px;background:#111}
-#channels .rule{margin-left:0;padding-right:2px}
+#channels .node.rule{justify-content:center;padding:0 1px;line-height:15px;cursor:default;color:#000;opacity:1}
+.rule:empty:before{content:"";flex:1;height:1px;background:currentColor}
 #log{color:#164265;line-height:16px;overflow-y:scroll;overflow-wrap:anywhere}
 #log time{color:#505965;margin-right:4px}
 .lower{padding-top:1px}
@@ -88,7 +90,6 @@ summary::-webkit-details-marker{display:none}
 #count{margin-left:auto;border-left:1px solid #999;padding-left:8px}
 @media(max-width:600px){#channels .bar :is(a,button){width:25px}.bar label{font-size:11px}.menus details:nth-child(3) div{left:-48px}}
 #channels #rooms>.node{width:100%}
-#channels .rule:empty{gap:0}
 
 .popup{width:min(365px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;padding:0;border:1px solid #707070;border-radius:7px;background:var(--face);font:inherit;color:black;box-shadow:0 10px 34px #0004}
 #info::backdrop{background:#10253b25}
