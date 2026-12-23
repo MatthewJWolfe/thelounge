@@ -1,10 +1,10 @@
-"""Durable timers and identity-addressed private messages. Single writer."""
+"""Durable timers and private messages. Single writer."""
 from pathlib import Path
 import json
 import os
 import re
 
-from bot_stats import Usage, duration, lookup, records, stamp
+from bot_stats import Usage, duration, stamp
 from roll import clean, outgoing, unescape
 
 DAY = 86400
@@ -21,10 +21,25 @@ def seconds(text):
 
 
 def split_tell(text):
-    match = re.fullmatch(r'(?:"([^"]+)"|(\S+))\s+(.+)', text)
-    if not match or not clean(match[3]):
+    match = re.fullmatch(r'(?:"([^"]+)"|([^"\s]\S*))\s+(.+)', text)
+    if not match or not (match[1] or match[2]).strip() or not clean(match[3]):
         raise Usage('Use !tell nickname message or !tell "Two Words" message. DM the bot for privacy.')
-    return match[1] or match[2], clean(match[3])
+    return (match[1] or match[2]).strip(), clean(match[3])
+
+
+def nickname(client):
+    # Compare the actual name, before the display sanitizer strips BBCode characters.
+    return unescape(client.get('client_nickname', '')).casefold()
+
+
+def session(client):
+    return client['clid'], client['client_database_id']
+
+
+def first_online(online, name, since=0):
+    matches = (c for c in online if nickname(c) == name and c.get('client_unique_identifier')
+               and int(c['client_lastconnected']) >= int(since))
+    return min(matches, key=lambda c: (int(c['client_lastconnected']), int(c['clid'])), default=None)
 
 
 class Jobs:
@@ -32,6 +47,7 @@ class Jobs:
         self.path = path
         self.items = json.loads(path.read_text()) if path.exists() else []
         self.retry = 0
+        self.seen = set()
 
     def save(self, items):
         tmp = self.path.with_suffix('.tmp')
@@ -56,16 +72,20 @@ class Jobs:
         item = dict(owner=uid, uid=uid, kind=kind, due=now, mode=1, target=0)
         if kind == 'tell':
             nick, text = split_tell(req.args)
-            person = lookup(records(online, now), nick)
-            target = person.get('uid')
-            if not target:
-                raise Usage('That person needs to join the current server first.')
+            name = nick.casefold()
+            self.resolve(online)
+            person = first_online(online, name)
+            target = unescape(person['client_unique_identifier']) if person else None
             if target == uid:
                 raise Usage('Use !remind for yourself.')
-            if sum(j['kind']=='tell' and j['uid']==target for j in self.items) >= 10:
+            if sum(1 for j in self.items if j['kind'] == 'tell' and
+                   (j.get('nickname') == name or (target and j['uid'] == target))) >= 10:
                 raise Usage('Their inbox is full.')
-            item.update(uid=target, text=f'Message from {req.name} ({stamp(now)}) — {text}')
-            ack = f'Queued for private delivery to {clean(nick)} when online.'
+            item.update(uid=target, nickname=name, text=f'Message from {req.name} ({stamp(now)}) — {text}')
+            if person:
+                ack = f'Queued for private delivery to {clean(nick)} now.'
+            else:
+                ack = f'Queued for the first person who connects as {clean(nick)}. Anyone can use that nickname.'
         else:
             span, _, label = req.args.partition(' ')
             delay = seconds(span)
@@ -87,6 +107,53 @@ class Jobs:
         self.retry = 0
         return req.reply(ack) if kind == 'timer' else req.private(ack)
 
+    def joined(self, line):
+        # Reserve in event order, even if the first client leaves before tick().
+        # Never issue a nested ServerQuery request from the notification handler.
+        self.retry = 0
+        if not any(j.get('nickname') and not j['uid'] for j in self.items):
+            return
+        changed = False
+        for row in line.partition(b' ')[2].decode().split('|'):
+            client = dict(part.split('=', 1) for part in row.split() if '=' in part)
+            if client.get('client_type') != '0':
+                continue
+            name = nickname(client)
+            if not name:
+                self.seen.discard(session(client))
+                continue
+            self.seen.add(session(client))
+            for item in self.items:
+                if item.get('nickname') != name or item['uid'] or 'dbid' in item:
+                    continue
+                if client.get('client_unique_identifier'):
+                    item['uid'] = unescape(client['client_unique_identifier'])
+                else:
+                    # A partial notification can still identify the first account.
+                    item['dbid'] = client['client_database_id']
+                changed = True
+        if changed:
+            self.save(self.items)
+
+    def resolve(self, online):
+        # Recover missing notification fields and joins missed during a restart.
+        # A rename within an observed session isn't a new connection.
+        arrivals = [c for c in online if session(c) not in self.seen]
+        self.seen = {session(c) for c in online}
+        changed = False
+        for item in self.items:
+            if not item.get('nickname') or item['uid']:
+                continue
+            if 'dbid' in item:
+                client = next((c for c in online if c['client_database_id'] == item['dbid']), None)
+            else:
+                client = first_online(arrivals, item['nickname'], item['due'])
+            if client and client.get('client_unique_identifier'):
+                item['uid'] = unescape(client['client_unique_identifier'])
+                changed = True
+        if changed:
+            self.save(self.items)
+
     def tick(self, bot, now):
         if not self.items:
             return
@@ -101,8 +168,12 @@ class Jobs:
         future = [max(j['due'], j.get('retry_at', 0)) for j in self.items if j not in due]
         self.retry = min([now + 90] + future)
         online = bot.online()
+        if any(j.get('nickname') and not j['uid'] for j in due):
+            self.resolve(online)
         for item in due:
-            person = next((c for c in online if unescape(c['client_unique_identifier']) == item['uid']), None)
+            if not item['uid']:
+                continue
+            person = next((c for c in online if unescape(c.get('client_unique_identifier', '')) == item['uid']), None)
             if not person:
                 continue
             mode, target = item['mode'], item['target']

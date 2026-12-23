@@ -136,7 +136,7 @@ class Bot:
             try:
                 self.active = apply_event(self.active, line)
                 if line.startswith(b'notifycliententerview '):
-                    self.lounge.jobs.retry = 0
+                    self.lounge.jobs.joined(line)
                 if line.startswith(b'notifyclientleftview '):
                     self.prune()
             except (KeyError, ValueError, TypeError):

@@ -40,7 +40,7 @@ const botGuide = [
   ['!back', 'Rejoin games. Clear Away in TeamSpeak and leave the AFK channel if needed.', '!back'],
   ['!remind', 'Get a private reminder after a delay. If you’re offline, the bot waits up to seven days for you to return.', '!remind 10m stretch', '!remind cancel'],
   ['!timer', 'Set an alarm in this chat with an optional label. If you leave the room, the bot alerts you privately.', '!timer 5m pizza', '!timer cancel'],
-  ['!tell', 'Leave a private message for a known player. The bot delivers it when they’re online. Quote names with spaces.', '!tell "Player One" Hello', '!tell cancel']
+  ['!tell', 'Send a private message to the player online with that nickname or the first person who connects with it. Anyone can use that name. Quote names with spaces.', '!tell "Player One" Hello', '!tell cancel']
  ]],
  ['Help', '', [
   ['!help', 'Get a private list of commands or instructions for one command.', '!help', '!help teams']

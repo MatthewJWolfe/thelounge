@@ -155,7 +155,7 @@ Use `!help` for the list or `!help teams` for an example. Commands work in serve
 | `!afk`, `!back` | Announce availability and opt out of or into games for this session. These leave your channel and native Away status unchanged. |
 | `!timer 5m pizza` | Chat alarm with an optional label. A late alarm or one for a room you left goes to you privately. |
 | `!remind 2h take a break` | Personal reminder by direct message, including when you return after it was due. |
-| `!tell Ada hello`, `!tell "Ada Lovelace" hello` | Private delivery to an online client or on their next connection. Use quotes around multiword names. |
+| `!tell Ada hello`, `!tell "Ada Lovelace" hello` | Send privately to the player online with that nickname or the first person who connects with it. Quote names with spaces. |
 
 In server chat, `!pick`, `!teams`, `!captains`, `!rolloff` and `!ready` include available players across all voice channels, regardless of server group. Channel games and private draws stay in your voice channel. Each identity counts once. Bots, players marked Away or `!afk`, and players in the AFK channel are excluded.
 
@@ -163,9 +163,11 @@ A server ready check is shared across rooms. Reply with `!ready` in server chat 
 
 Game commands never move users or modify permissions. A countdown can skip late ticks when TeamSpeak is busy. AFK flags, countdowns and ready checks clear on bot restart. Ranked drafts and pending scores persist.
 
-Stats reuse the viewer's read-only checkpoints and verified history links. The bot accepts exact case-insensitive nicknames and refuses ambiguous matches. A tell requires an identity that has joined the current server. Delivery follows its unique ID through renames. The sender's displayed nickname is a label and can change.
+Stats reuse the viewer's read-only checkpoints and verified history links. Stats commands require an unambiguous, exact nickname match and ignore case.
 
-Timer and reminder durations accept seconds by default or suffixes s, m, h and d up to 30 days. Use `!timer cancel`, `!remind cancel` or `!tell cancel` to cancel all your pending items of that kind. Each person can have five of each pending. Messages and labels are limited to 180 characters. The service stores pending text and identity keys in a root-only local file at /var/lib/lounge-bot/pending.json. Keep it private. Entries survive restarts and are removed on successful submission to TeamSpeak or seven days after becoming due. Delivery is best effort and does not confirm that a user read the message.
+`!tell` matches the full nickname, ignoring case. It works even for first-time visitors and names shared by several past users. Anyone using the nickname can receive the message. Once a player matches, the bot reserves the message for that identity through retries, restarts and renames. Earlier messages already addressed to an identity keep their original recipient. DM the bot to keep the command itself out of public chat.
+
+Timer and reminder durations accept seconds by default or suffixes s, m, h and d up to 30 days. Use `!timer cancel`, `!remind cancel` or `!tell cancel` to cancel all your pending items of that kind. Each person can have five of each pending. Messages and labels are limited to 180 characters. The service stores pending text, nicknames and identity keys in a root-only local file at /var/lib/lounge-bot/pending.json. Keep it private. Entries survive restarts and are removed on successful submission to TeamSpeak or seven days after becoming due. Delivery is best effort and does not confirm that a user read the message.
 
 ### Ranked captain drafts
 

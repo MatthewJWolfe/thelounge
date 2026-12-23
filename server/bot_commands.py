@@ -33,7 +33,7 @@ HELP = {
     'back': '!back opts you back in. Also clear Away in your client if set.',
     'remind': '!remind 10m stretch sends you a private reminder. Use !remind cancel to clear yours.',
     'timer': '!timer 5m pizza sets a chat alarm. Use !timer cancel to clear yours.',
-    'tell': '!tell "Player One" hello delivers privately when online. DM the bot to keep your input private. !tell cancel clears yours.',
+    'tell': '!tell "Player One" hello sends a private message to that nickname now or to the first person who connects with it. Anyone can use that name. DM the bot for privacy. !tell cancel clears your pending messages.',
 }
 INDEX = ('Games • !pick !teams !captains !ready !countdown\n'
          'Drafts • !draft !match !result !confirm !dispute !cancel\n'

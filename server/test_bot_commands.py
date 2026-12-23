@@ -226,34 +226,160 @@ class Chat(unittest.TestCase):
         self.chat.tick()
         self.assertEqual(self.bot.send.call_args.args[0][:2],(1,1))
 
-    @patch('bot_jobs.records')
-    def test_tell_identity_and_escape(self, records):
-        records.return_value = [dict(nickname='Bob B',uid='uid/2')]
-        result = self.call(r'tell "Bob B" [b]hi|bye\send',mode=1)
+    def join(self, client):
+        client['client_lastconnected'] = str(self.now)
+        self.bot.primary.run.return_value.append(client)
+        fields = ' '.join(f'{key}={value}' for key, value in client.items())
+        event = f'notifycliententerview ctid={client["cid"]} {fields}'
+        self.bot.notify(self.bot.primary, event.encode(), True)
+
+    def test_tell_online_is_private_and_escaped_without_history(self):
+        with patch('bot_stats.sqlite3.connect', side_effect=AssertionError('unexpected history lookup')):
+            result = self.call(r'tell "bOB B" [b]hi|bye\send',mode=1)
         self.assertEqual(result[:2],(1,1))
         self.assertNotIn('bye',text(result))
-        self.clients[1]['client_unique_identifier']='imposter'
         self.bot.send = Mock(return_value=True)
         self.chat.tick()
-        self.bot.send.assert_not_called()
-        self.bot.primary.run.return_value.append(dict(voice(2,'New'),clid='22'))
-        self.bot.notify(self.bot.primary,b'notifycliententerview client_type=0 clid=22 client_database_id=12 ctid=8',True)
-        self.chat.tick()
+        self.bot.send.assert_called_once()
         sent=self.bot.send.call_args.args[0]
-        self.assertEqual(sent[:2],(1,22))
+        self.assertEqual(sent[:2],(1,2))
         self.assertNotIn('|',sent[2])
         self.assertNotIn('[',sent[2])
         self.assertIn(r'hi|bye\send', text(sent))
         self.assertEqual(len(sent[2].split()),4)
         self.assertEqual(Jobs(self.path).items,[])
 
-    @patch('bot_jobs.records')
-    def test_tell_refuses_ambiguous_and_unverified(self, records):
-        records.return_value = [dict(nickname='bob'),dict(nickname='BOB',uid='2')]
-        self.assertIn('More than one',text(self.call('tell Bob hello')))
-        records.return_value.pop()
-        self.assertIn('current server',text(self.call('tell Bob hello')))
-        self.assertFalse(self.chat.jobs.items)
+    def test_tell_duplicate_nickname_waits_for_first_exact_voice_join(self):
+        history = [dict(nickname='bob',uid='old'), dict(nickname='BOB',uid='other')]
+        with patch('bot_stats.records', return_value=history) as records:
+            self.assertIn('More than one',text(self.call('seen Bob')))
+            records.reset_mock()
+            result = self.call('tell Bob hello',mode=3)
+            records.assert_not_called()
+        self.assertEqual(result[:2], (1,1))
+        self.assertNotIn('hello',text(result))
+        self.chat.jobs = Jobs(self.path)
+        self.bot.send = Mock(return_value=True)
+        self.chat.tick()  # Bob B is already online.
+        self.join(dict(voice(5,'Bob'),client_type='1'))
+        self.chat.tick()
+        self.bot.send.assert_not_called()
+        self.join(voice(6,'bOB',9))
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+        sent = self.bot.send.call_args.args[0]
+        self.assertEqual(sent[:2], (1,6))
+        self.assertIn('hello',text(sent))
+        self.assertEqual(Jobs(self.path).items,[])
+        self.join(voice(7,'Bob'))
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+
+    def test_tell_first_join_wins_even_if_they_leave_before_delivery(self):
+        self.call(r'tell "Team | A/B" hello')
+        self.bot.send = Mock(return_value=True)
+        first = voice(5,'TEAM | a/b')
+        self.join(first)
+        self.bot.primary.run.return_value.remove(first)
+        self.bot.notify(self.bot.primary,b'notifyclientleftview clid=5',True)
+        self.join(voice(6,'Team | A/B'))
+        self.chat.tick()
+        self.bot.send.assert_not_called()
+        self.join(dict(voice(5,'Renamed'),clid='7'))
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+        self.assertEqual(self.bot.send.call_args.args[0][:2], (1,7))
+
+    def test_tell_failed_delivery_stays_with_first_identity_after_restart(self):
+        self.call('tell Newcomer hello')
+        self.bot.send = Mock(side_effect=[False,True])
+        self.chat.tick()
+        self.bot.send.assert_not_called()
+        # Some join notifications have only IDs. Use the live roster.
+        first = dict(voice(5,'newcomer'),client_lastconnected=str(self.now))
+        self.bot.primary.run.return_value.append(first)
+        self.bot.notify(self.bot.primary,b'notifycliententerview client_type=0 clid=5 client_database_id=15 ctid=8',True)
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+        self.assertEqual(self.bot.send.call_args.args[0][:2], (1,5))
+        self.chat.jobs = Jobs(self.path)
+        self.bot.primary.run.return_value.remove(first)
+        self.join(voice(6,'Newcomer'))
+        self.now += 100
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+        self.join(dict(voice(5,'Renamed'),clid='7'))
+        self.chat.tick()
+        self.assertEqual(self.bot.send.call_args.args[0][:2], (1,7))
+        self.assertEqual(Jobs(self.path).items,[])
+
+    def test_tell_legacy_queue_still_delivers_only_by_identity(self):
+        legacy = dict(owner='uid/1',uid='uid/2',kind='tell',due=self.now,expires=self.now+600,
+                      mode=1,target=0,text='Message for Bob B')
+        self.path.write_text(json.dumps([legacy]))
+        self.chat.jobs = Jobs(self.path)
+        self.bot.send = Mock(return_value=True)
+        self.clients[1]['client_unique_identifier'] = 'someoneelse'
+        self.chat.tick()
+        self.bot.send.assert_not_called()
+        self.join(dict(voice(2,'Renamed'),clid='22'))
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+        self.assertEqual(self.bot.send.call_args.args[0][:2], (1,22))
+        self.assertEqual(Jobs(self.path).items,[])
+
+    def test_tell_self_and_cancel(self):
+        self.assertIn('!remind',text(self.call('tell aDA test')))
+        self.call('tell Later hello')
+        self.assertIn('0 pending',text(self.call('tell cancel',2)))
+        self.assertIn('1 pending',text(self.call('tell cancel')))
+        self.assertEqual(Jobs(self.path).items,[])
+
+    def test_tell_ignore_rename_and_reserve_partial_join_by_database_id(self):
+        self.call('tell Alex hello')
+        self.bot.send = Mock(return_value=True)
+        other = voice(5, 'Alexis')
+        self.join(other)
+        other['client_nickname'] = 'Alex'
+        self.chat.tick()
+        self.bot.send.assert_not_called()
+        self.bot.notify(self.bot.primary, b'notifycliententerview client_type=0 clid=6 '
+                        b'client_database_id=16 ctid=8 client_nickname=Alex', True)
+        self.chat.jobs = Jobs(self.path)
+        self.join(voice(7, 'Alex'))
+        self.chat.tick()
+        self.bot.send.assert_not_called()
+        self.join(dict(voice(6, 'Returned'), clid='8'))
+        self.chat.tick()
+        self.bot.send.assert_called_once()
+        self.assertEqual(self.bot.send.call_args.args[0][:2], (1,8))
+
+    def test_tell_missed_joins_use_earliest_connection_and_expire_after_seven_days(self):
+        self.call('tell Alex hello')
+        self.call('tell Alex goodbye')
+        self.call('tell Later expired')
+        self.bot.send = Mock(return_value=True)
+        self.chat.jobs = Jobs(self.path)
+        self.bot.primary.run.return_value.extend([
+            dict(voice(5,'Alex'), client_lastconnected='132'),
+            dict(voice(6,'ALEX'), client_lastconnected='131')])
+        self.now += 3
+        self.chat.tick()
+        self.now += 1
+        self.chat.tick()
+        self.now += 7*86400
+        self.join(voice(7,'Later'))
+        self.chat.tick()
+        self.assertEqual([c.args[0][:2] for c in self.bot.send.call_args_list], [(1,6),(1,6)])
+        self.assertEqual(Jobs(self.path).items,[])
+
+    def test_tell_inbox_limit_is_per_nickname(self):
+        for sid, nick in [(1,'Later'),(2,'LATER')]:
+            for i in range(5):
+                self.call(f'tell {nick} hello {i}', sid)
+        self.assertIn('inbox is full', text(self.call('tell later extra',3)))
+        self.call('tell Another hello',3)
+        self.assertEqual(len(Jobs(self.path).items),11)
 
     def test_offline_message_doesnt_block_alarm_or_live_forever(self):
         self.call('remind 1s test',2)
