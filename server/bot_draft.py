@@ -15,7 +15,7 @@ HELP = {
     'result': 'A captain reports !result A, !result B, !result draw or !result 13-9 (always A-B). The other captain must confirm.',
     'confirm': '!confirm 12 accepts the other captain’s result or cancellation for match #12. Use the ID from the report.',
     'dispute': '!dispute 12 rejects the other captain’s report. Either captain can then report the correct result.',
-    'cancel': '!cancel 12 ends a draft for its creator or captains. Once teams are set, cancellation needs both captains.',
+    'cancel': 'Server Admins can use !cancel or !cancel 12 to end this chat’s match immediately, even with a pending report. Otherwise, !cancel 12 requires the organizer or a captain during picks and both captains after teams lock.',
     'elo': '!elo CS2 shows your rank, Elo and record. Everyone starts at 1000 per game. K = 32, based on team averages.',
     'leaderboard': '!leaderboard CS2 shows the top 10 players by Elo for that game.',
     'matches': '!matches CS2 lists the last five confirmed results. Use !match 12 for the full record.',
@@ -191,7 +191,7 @@ class Drafts:
     def __init__(self, path):
         self.path = path
 
-    def handle(self, req, players, draw, now):
+    def handle(self, req, players, draw, now, *, admin_cancel=False):
         # Acquire the write lock before reading the turn or a pending result.
         # A failed write rolls back the match, every Elo update and draft removal.
         with closing(sqlite3.connect(self.path, timeout=1)) as db, db:
@@ -205,9 +205,9 @@ class Drafts:
             db.execute('DELETE FROM drafts WHERE expires<=?', (now,))
             if req.command in READ or (req.command == 'match' and req.args):
                 return req.private(lookup(db, req), multiline=True)
-            return self.action(db, req, players, draw, now)
+            return self.action(db, req, players, draw, now, admin_cancel)
 
-    def action(self, db, req, players, draw, now):
+    def action(self, db, req, players, draw, now, admin_cancel):
         scope = SERVER if req.mode == 1 else (req.mode,req.target)
         row = db.execute('SELECT * FROM drafts WHERE mode=? AND target=?', scope).fetchone()
         cmd = req.command
@@ -225,7 +225,15 @@ class Drafts:
             if cmd == 'pick':
                 choose(state, req)
             else:
-                final = self.report(db, req, state, mid, now)
+                # Always honor an explicit ID, even when a Server Admin cancels.
+                instant = cmd == 'cancel' and admin_cancel
+                if cmd in ('confirm','dispute','cancel') and (req.args or not instant):
+                    if number(req.args) != mid:
+                        raise Usage(f'This chat is on match #{mid}. Use !match to check it.')
+                if instant:
+                    final = f'Match #{mid} cancelled by a Server Admin. No ratings changed.'
+                else:
+                    final = self.report(db, req, state, mid, now)
                 if final:
                     db.execute('DELETE FROM drafts WHERE id=?', (mid,))
                     return outgoing(*scope, final, multiline=True)
@@ -242,8 +250,6 @@ class Drafts:
 
     def report(self, db, req, state, mid, now):
         cmd = req.command
-        if cmd in ('confirm','dispute','cancel') and number(req.args) != mid:
-            raise Usage(f'This chat is on match #{mid}. Use !match to check it.')
         captains = [team[0] for team in state['teams']]
         if state['pool']:
             if cmd == 'cancel' and req.uid in [state['owner'], *captains]:

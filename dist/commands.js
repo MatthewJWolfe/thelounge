@@ -13,7 +13,7 @@ const botGuide = [
   ['!result', 'As captain, report the winner (A or B), a draw or the score. Always put Team A’s score first. The other captain must confirm.', '!result A', '!result 13-9', '!result draw'],
   ['!confirm', 'As the other captain, approve the result to record the match and update Elo, or approve a cancellation without changing ratings.', '!confirm 12'],
   ['!dispute', 'As the other captain, reject a report so it can be corrected. Ratings stay unchanged.', '!dispute 12'],
-  ['!cancel', 'The organizer or a captain can cancel during picks. Once teams are set, one captain requests cancellation and the other confirms.', '!cancel 12']
+  ['!cancel', 'Server Admins can end this chat’s match immediately, even with a pending score. The match ID is optional for admins. Otherwise, the organizer or a captain can cancel during picks, and both captains must agree after teams lock.', '!cancel', '!cancel 12']
  ]],
  ['Ratings', 'Replies are private. Each game starts at 1,000 Elo. Changes use team averages and a K-factor of 32.', [
   ['!elo', 'Check your rating, wins, losses and draws for a game.', '!elo CS2'],

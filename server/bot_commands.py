@@ -82,7 +82,7 @@ class Lounge:
             return req.reply(self.server(cmd))
         if cmd == 'countdown':
             return self.countdown(req)
-        online = self.bot.online()
+        online = self.bot.online(groups=cmd == 'cancel')
         me = next((c for c in online if int(c['clid']) == req.sender and req.uid
                    and unescape(c['client_unique_identifier']) == req.uid), None)
         if not me or req.mode == 2 and int(me['cid']) != req.target:
@@ -103,7 +103,8 @@ class Lounge:
             players = None
             if cmd in ('draft','captains'):
                 players = self.available(online, int(me['cid']), req.mode == 3)
-            return self.drafts.handle(req, players, self.draw, now)
+            admin_cancel = cmd == 'cancel' and self.bot.is_server_admin(me)
+            return self.drafts.handle(req, players, self.draw, now, admin_cancel=admin_cancel)
         if cmd in GAMES:
             return self.game(req, online, me, now)
         raise Usage(INDEX)

@@ -170,6 +170,99 @@ class DraftTest(unittest.TestCase):
         self.assertIn('No active',self.say('confirm 4',2))
         self.assertIn('No confirmed games',self.say('games'))
 
+    def admin(self, sid):
+        self.clients[sid-1]['client_servergroups']='10,6'
+        def run(cmd):
+            if cmd == 'servergrouplist':
+                return [dict(sgid='6', name=r'Server\sAdmin', type='1'),
+                        dict(sgid='9', name='Mod', type='1')]
+            if cmd == 'clientlist -uid -times -away':
+                return [{k:v for k,v in c.items() if k!='client_servergroups'} for c in self.clients]
+            self.assertEqual(cmd, 'clientlist -uid -times -away -groups')
+            return self.clients
+        self.bot.primary.run.side_effect=run
+
+    def test_admin_cancel_is_scoped_to_the_active_chat(self):
+        self.admin(8)
+        self.clients[7]['client_away']='1'
+        self.assertIn('picks', self.say('draft Halo'))
+        self.assertIn('picks', self.say('draft CS2', mode=3))
+        for invalid in ('cancel 2', 'cancel nope', 'cancel 1 extra'):
+            self.assertEqual(self.call(invalid, 8)[:2], (1, 8))
+            self.assertIn('#1 • Halo', self.say('match'))
+        room = self.call('cancel', 8)
+        self.assertEqual(room[:2], (2, 8))
+        self.assertIn('Match #1 cancelled by a Server Admin. No ratings changed.', text(room))
+        self.assertIn('No active', self.say('match'))
+        self.assertIn('#2 • CS2', self.say('match', mode=3))
+        server = self.call('cancel #2', 8, 3)
+        self.assertEqual(server[:2], (3, 1))
+        self.assertIn('cancelled', text(server))
+        self.assertIn('No active', self.say('match', mode=3))
+        self.say('draft CS2', mode=3)
+        self.assertEqual(self.call('cancel 3', 8, 1)[:2], (3, 1))
+        self.assertIn('No active', self.say('match', mode=3))
+
+    def test_admin_cancels_locked_or_pending_matches_without_changing_history(self):
+        del self.clients[3:]
+        self.admin(3)
+        self.clients[2]['client_away']='1'
+        self.say('draft Halo')
+        self.say('result A')
+        self.say('confirm 1', 2)
+        history = self.say('matches Halo')
+        self.assertIn('1016 Elo', self.say('elo Halo'))
+        self.assertIn('No active', self.say('cancel 1', 3))
+        for mid, proposal in ((2, None), (3, 'result B'), (4, 'cancel 4')):
+            self.assertIn('Teams locked', self.say('draft Halo'))
+            if proposal:
+                self.assertIn(f'!confirm {mid}', self.say(proposal))
+            self.assertIn('cancelled', self.say(f'cancel {mid}', 3))
+            self.assertIn('No active', self.say(f'confirm {mid}', 2))
+        self.assertEqual(history, self.say('matches Halo'))
+        self.assertIn('1016 Elo • 1W 0L 0D', self.say('elo Halo'))
+
+    def test_admin_cancel_requires_current_server_group_and_sender_identity(self):
+        del self.clients[2:]
+        self.admin(1)
+        self.say('draft Halo')
+        self.clients[0].update(client_nickname='Server Admin', client_channel_group_id='6',
+                               client_servergroups='9,16,60')
+        self.assertEqual(self.call('cancel')[:2], (1,1))
+        self.assertIn('!confirm 1', self.say('cancel 1'))
+        self.clients[0]['client_servergroups']='6'
+        self.assertIsNone(self.call('cancel', 1, uid='uid/2'))
+        self.assertIn('!confirm 1', self.say('match'))
+        self.assertIn('cancelled', self.say('cancel', 1))
+        self.say('draft Halo')
+        self.clients[0]['client_servergroups']='7'
+        self.assertIn('!confirm 2', self.say('cancel 2'))
+
+    def test_bare_admin_cancel_from_wire_uses_normal_group_only(self):
+        del self.clients[2:]
+        self.say('draft Halo', mode=3)
+        self.say('result A', mode=3)
+        self.clients[1]['client_servergroups'] = '10,42'
+        groups = [dict(type='0', sgid='42', name=r'Server\sAdmin'),
+                  dict(type='1', sgid='10', name='Member')]
+        def run(cmd):
+            if cmd.startswith('clientlist '):
+                return self.clients
+            if cmd == 'servergrouplist':
+                return groups
+            self.fail('Unexpected ServerQuery action')
+        self.bot.primary.run.side_effect = run
+        self.assertEqual(self.call('cancel', 2, 3)[:2], (1, 2))
+        self.assertIn('!confirm 1', self.say('match', mode=3))
+        groups[0]['type'] = '1'
+        self.bot.notify(self.bot.primary,
+                        rb'notifytextmessage targetmode=3 invokerid=2 invokername=Bob\sB invokeruid=uid\/2 msg=!cancel', True)
+        mode, target, command = self.bot.commands.next_reply()
+        self.assertEqual((mode, target), (3, 1))
+        self.assertIn('Match #1 cancelled by a Server Admin', unescape(command))
+        self.assertIn('No active', self.say('confirm 1', 2, 3))
+        self.assertIn('No confirmed games', self.say('games'))
+
     def test_untrusted_names_game_and_results(self):
         del self.clients[3:]
         self.assertIn('Use a game name',self.say('draft [url]not-a-game'))

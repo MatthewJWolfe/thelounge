@@ -91,9 +91,19 @@ class Bot:
         self.names = {}
         self.names_dirty = False
 
-    def online(self):
-        rows = self.primary.run('clientlist -uid -times -away')
+    def online(self, *, groups=False):
+        rows = self.primary.run('clientlist -uid -times -away' + (' -groups' if groups else ''))
         return [c for c in rows if c.get('client_type') == '0']
+
+    def is_server_admin(self, client):
+        # Only the current voice client's normal server groups can grant the override.
+        # Use the server's group definition, never the nickname or a channel role.
+        memberships = client.get('client_servergroups', '').split(',')
+        if not all(g.isdecimal() for g in memberships):
+            return False
+        admins = [g.get('sgid') for g in self.primary.run('servergrouplist')
+                  if g.get('type') == '1' and g.get('name') == r'Server\sAdmin']
+        return len(admins) == 1 and admins[0] in memberships
 
     def refresh_names(self):
         # Run outside notification callbacks to avoid interleaved Query replies.
