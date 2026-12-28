@@ -16,7 +16,7 @@ function viewer(){
    focus(){context.document.activeElement=this},
    getElementsByClassName(){return []},
    querySelectorAll(selector){return selector==='button'?people(this):[]},
-   addEventListener(){},setAttribute(){}
+   addEventListener(){},setAttribute(key,value){this[key]=value}
   }
  }
  function get(id){
@@ -42,6 +42,57 @@ function room(name,...people){
   details:people.map(([,session,ping,profile])=>({session,ping,profile,state:'active',traffic:[]}))}
 }
 const first=['Same','one',12],second=['Same','two',95]
+
+test('client name is followed by just the live status icon',()=>{
+ const html=fs.readFileSync(__dirname+'/../dist/index.html','utf8').split('id="info"')[1].split('</dialog>')[0]
+ assert.doesNotMatch(html,/<dt>Status|Server average ping/)
+ assert.match(html,/Client name<\/dt><dd><span id="nickname"><\/span><span id="presence" role="img"/)
+ const {get,people,display}=viewer()
+ for(const [state,label] of Object.entries({active:'Unmuted and active',muted:'Muted',deafened:'Deafened',away:'Away'})){
+  const lobby=room('Lobby',first)
+  lobby.details[0].state=state
+  display([lobby])
+  if(state==='active')people()[0].onclick()
+  assert.equal(get('nickname').textContent,'Same')
+  const icon=get('presence')
+  assert.equal(icon.className,'ico person '+state)
+  assert.equal(icon.title,label)
+  assert.equal(icon['aria-label'],label)
+  assert.equal(icon.textContent,'')
+  assert.equal(icon.hidden,false)
+ }
+})
+
+test('only client measurements appear, with real zero loss distinct from missing data',()=>{
+ const {get,people,display}=viewer()
+ const lobby=room('Lobby',first,second)
+ Object.assign(lobby.details[1],{ping:null,average:55})
+ lobby.details[0].loss=[4.5,6.1]
+ display([lobby])
+ people()[1].onclick()
+ assert.equal(get('ping').hidden,true)
+ assert.equal(get('pingLabel').hidden,true)
+ assert.equal(get('ping').textContent,'')
+ assert.equal(get('packetLoss').hidden,true)
+ Object.assign(lobby.details[1],{ping:25.27,loss:[0,0.125],traffic:[[120,140]]})
+ display([lobby])
+ assert.equal(get('ping').hidden,false)
+ assert.equal(get('pingLabel').hidden,false)
+ assert.equal(get('ping').textContent,'25.3 ms')
+ assert.equal(get('packetLoss').hidden,false)
+ assert.equal(get('lossIn').textContent,'0.00 %')
+ assert.equal(get('lossOut').textContent,'0.13 %')
+ assert.deepEqual(get('traffic').children[0].children.map(td=>td.textContent),['Packets transferred','120','140'])
+ Object.assign(lobby.details[1],{ping:null,loss:[null,0]})
+ display([lobby])
+ assert.equal(get('ping').hidden,true)
+ assert.equal(get('ping').textContent,'')
+ assert.equal(get('lossIn').textContent,'—')
+ assert.equal(get('lossOut').textContent,'0.00 %')
+ lobby.details[1].loss=[null,null]
+ display([lobby])
+ assert.equal(get('packetLoss').hidden,true)
+})
 
 test('the second namesake keeps its own metrics through rename, move and profile recovery',()=>{
  const {get,people,display,context}=viewer()

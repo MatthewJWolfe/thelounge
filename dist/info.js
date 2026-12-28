@@ -105,6 +105,9 @@ function liveClient(session){
  }
  return match||{notice:'This user has disconnected.'}
 }
+function lossText(value){
+ return Number.isFinite(value)&&value>=0&&value<=100?value.toFixed(2)+' %':null
+}
 function updateUser(){
  if(!openUser)return
  const {name,m,notice}=liveClient(openUser.session)
@@ -116,9 +119,18 @@ function updateUser(){
  openUser.name=name
  $('infoTitle').textContent='Connection Info – '+name
  $('nickname').textContent=name
- $('presence').replaceChildren(ico('person '+m.state),document.createTextNode(labels[m.state]))
- $('pingLabel').textContent=m.ping==null?'Server average ping':'Ping'
- $('ping').textContent=(m.ping??m.average)==null?'Unavailable':Number((m.ping??m.average).toFixed(1))+' ms'
+ const icon=$('presence')
+ icon.hidden=!Object.hasOwn(labels,m.state)
+ icon.className=icon.hidden?'':'ico person '+m.state
+ icon.title=icon.hidden?'':labels[m.state]
+ icon.setAttribute('aria-label',icon.title)
+ const hasPing=Number.isFinite(m.ping)&&m.ping>=0
+ $('pingLabel').hidden=$('ping').hidden=!hasPing
+ $('ping').textContent=hasPing?Number(m.ping.toFixed(1))+' ms':''
+ const incoming=lossText(m.loss?.[0]),outgoing=lossText(m.loss?.[1])
+ $('packetLoss').hidden=incoming==null&&outgoing==null
+ $('lossIn').textContent=incoming??'—'
+ $('lossOut').textContent=outgoing??'—'
  $('traffic').replaceChildren()
  const names=['Packets transferred','Bytes transferred','Last second','Last minute','File transfer']
  m.traffic.forEach((pair,i)=>{

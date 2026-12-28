@@ -6,7 +6,7 @@ class RosterTest(unittest.TestCase):
         rooms=[dict(cid='4',channel_name=r'Game\sNight',channel_topic='private')]
         clients=[dict(cid='4',client_type='1',client_nickname='query'),
                  dict(cid='4',client_type='0',client_nickname=r'A\pB',client_database_id='99')]
-        self.assertEqual(public(rooms,clients),[dict(name='Game Night',users=['A|B'],heading=False,parent=-1,default=False,icon='',details=[metrics({},None)],description='')])
+        self.assertEqual(public(rooms,clients),[dict(name='Game Night',users=['A|B'],heading=False,parent=-1,default=False,icon='',details=[metrics({})],description='')])
 
     def test_status(self):
         r=dict(client_input_muted='0',client_output_muted='0')
@@ -22,10 +22,24 @@ class RosterTest(unittest.TestCase):
         self.assertNotIn('192.0',text)
         self.assertNotIn('Pass',text)
         self.assertIn(image,text)
-        m=metrics({'connection_client_ip':'192.0.2.1','client_idle_time':'5000'},'11')
+        m=metrics({'connection_client_ip':'192.0.2.1','client_idle_time':'5000','virtualserver_total_ping':'11'})
         self.assertIsNone(m['ping'])
-        self.assertEqual(m['average'],11)
+        self.assertNotIn('average',m)
+        self.assertEqual(m['loss'],[None,None])
         self.assertNotIn('192.0',str(m))
+
+    def test_network_stats_from_the_selected_session(self):
+        m=metrics(dict(connection_ping='12.7',connection_server2client_packetloss_total='0.0125',
+                       connection_client2server_packetloss_total='0',connection_packets_sent_total='52',
+                       connection_packets_received_total='31',virtualserver_total_ping='125'))
+        self.assertEqual(m['ping'],12.7)
+        self.assertEqual(m['loss'],[1.25,0])
+        self.assertEqual(m['traffic'][0],[52,31])
+        for bad in ('nan','inf','-1','unknown',None):
+            m=metrics(dict(connection_ping=bad,connection_server2client_packetloss_total=bad,
+                           connection_client2server_packetloss_total='1.2'))
+            self.assertIsNone(m['ping'])
+            self.assertEqual(m['loss'],[None,None])
 
     def test_tree(self):
         rows=public([dict(cid='9',channel_name='[cspacer1]___'),

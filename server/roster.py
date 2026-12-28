@@ -91,12 +91,19 @@ class Sessions:
             row['session']=ref
         self.active=current
 
-def metrics(r,average):
+def loss_percent(value):
+    # The directional connection fields are fractions. Zero is a real reading.
+    fraction=number(value)
+    return fraction*100 if fraction is not None and fraction<=1 else None
+
+def metrics(r):
     connected=number(r.get('connection_connected_time'))
     if connected is None and number(r.get('client_lastconnected')):
         connected=max(0,time.time()-int(r['client_lastconnected']))*1000
     result=dict(state=status(r),connected=connected,idle=number(r.get('client_idle_time')),
-                ping=number(r.get('connection_ping')),average=number(average))
+                ping=number(r.get('connection_ping')),
+                loss=[loss_percent(r.get('connection_'+direction+'_packetloss_total'))
+                      for direction in ('server2client','client2server')])
     if r.get('session'):
         result['session']=r['session']
     if r.get('profile'):
@@ -133,12 +140,12 @@ def details(roles,clients):
         if match[1]==b'0' and fields.get('client_database_id')==r.get('client_database_id'):
             r.update({k:v for k,v in fields.items() if k.startswith('connection_') or k=='client_outputonly_muted'})
 
-def public(channels,clients,descs=None,average=None):
+def public(channels,clients,descs=None):
     info=defaultdict(list)
     people=defaultdict(list)
     for row in clients:
         if row['client_type']=='0':
-            info[row['cid']].append(metrics(row,average))
+            info[row['cid']].append(metrics(row))
             people[row['cid']].append(decode(row['client_nickname']))
     rooms=[]
     indices={row['cid']:i for i,row in enumerate(channels)}
@@ -184,7 +191,7 @@ if __name__=='__main__':
             descs=descriptions()
         except sqlite3.Error:
             descs={}
-        rooms=public(channels,clients,descs,server['ping'])
+        rooms=public(channels,clients,descs)
         if rooms:
             rooms[0]['server']=server
             try:

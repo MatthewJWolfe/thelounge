@@ -182,7 +182,7 @@ def serve(feed, recent=None):
             list_refs.clear()
             for client in clients:
                 client.pop('profile',None)
-        rooms=roster.public(channels,clients,descs,stats['ping'])
+        rooms=roster.public(channels,clients,descs)
         events=activity.update(clients,channels,rooms)
         if recent is not None:
             recent.append(events)

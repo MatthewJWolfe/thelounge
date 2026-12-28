@@ -31,7 +31,7 @@ PYTHONPATH=. python3 -B /opt/lounge-web/server/sync_icons.py
 
 ## Connection info and descriptions
 
-Select a user to see session and idle durations, audio state, and total received/sent traffic. The viewer prioritizes Away, Deafened, Muted, then Active. The counters advance locally between 15-second updates. ServerQuery currently supplies an average server ping, labelled accordingly. Individual ping remains null unless the client info response includes it. Traffic is displayed from the user's perspective.
+Select a user to see connection time, idle time and traffic. The icon after the client name shows Away, Deafened, Muted or Active, in that order of priority. Hover over the icon to read its meaning. Time counters advance locally between updates. Connection Info shows Ping in milliseconds and Packet loss as percentages only when ServerQuery supplies them for that session. In means server to client and Out means client to server. A dash marks a missing direction when the other is available. Server averages appear in Server Connection Info.
 
 The reader assigns each live voice connection a random, temporary `session` reference in the corresponding `details` entry. Connection Info follows that reference through nickname changes and channel moves even when Client Stats is unavailable. Disconnecting or restarting the reader retires the reference. If the viewer cannot identify one connection, it hides the metrics. Run `node --test tests/selection.test.cjs` and `python3 -B -m unittest discover -s server` for offline checks.
 

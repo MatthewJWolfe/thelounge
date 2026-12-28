@@ -106,6 +106,8 @@ class LiveTest(unittest.TestCase):
                     return [dict(cid='1',channel_name='Lobby'),dict(cid='2',channel_name='Den')]
                 if cmd.startswith('clientinfo'):
                     return [dict(client_database_id='74001',connection_ping='12' if cmd.endswith('31') else '95',
+                                 connection_server2client_packetloss_total='0' if cmd.endswith('31') else '0.015',
+                                 connection_client2server_packetloss_total='0.002',
                                  connection_client_ip='192.0.2.1')]
                 first=dict(client_type='0',clid='31',client_database_id='74001',cid='1',
                            client_nickname='Same',client_lastconnected='100',client_unique_identifier='private')
@@ -133,7 +135,10 @@ class LiveTest(unittest.TestCase):
         moved=snapshots[1][1]['details'][0]
         self.assertEqual(moved['session'],b['session'])
         self.assertEqual(moved['ping'],95)
+        self.assertEqual(moved['loss'],[1.5,0.2])
+        self.assertEqual(a['loss'],[0,0.2])
         # Reused handle, observed absence, then a leave/rejoin between sweeps.
         self.assertEqual(len(snapshots),6)
         self.assertIsNone(snapshots[2][1]['details'][0]['ping'])
+        self.assertEqual(snapshots[2][1]['details'][0]['loss'],[None,None])
         self.assertEqual(len({s[1]['details'][0]['session'] for s in snapshots if s[1]['users']}),4)

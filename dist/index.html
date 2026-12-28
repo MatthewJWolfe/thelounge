@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="site.css?v=719f7b9d183c">
 <link rel="stylesheet" href="viewer.css?v=9e23cbe482be">
 <script defer src="windows.js?v=258e0575253b"></script>
-<script defer src="info.js?v=7cac3d9730b2"></script>
+<script defer src="info.js?v=755cc8136574"></script>
 <script defer src="site.js?v=8f12f2e6f012"></script>
 <script defer src="clients.js?v=2251f7ef88fb"></script>
 <script defer src="community.js?v=caa6be290a6b"></script>
@@ -55,15 +55,15 @@
 <div class="caption"><span class="ico infoIcon"></span><span class="winTitle" id="infoTitle">Connection Info</span><button aria-label="Minimize" data-win="min">─</button><button aria-label="Maximize" data-win="max">□</button><button aria-label="Close window" data-win="close">×</button></div><div class="body">
 <div id="stats">
 <dl>
-<dt>Client name</dt><dd id="nickname"></dd>
-<dt>Status</dt><dd id="presence"></dd>
+<dt>Client name</dt><dd><span id="nickname"></span><span id="presence" role="img" hidden></span></dd>
 <dt>Connection time</dt><dd id="duration"></dd>
 <dt>Idle time</dt><dd id="idle"></dd>
-<dt id="pingLabel">Server average ping</dt><dd id="ping"></dd>
+<dt id="pingLabel" hidden>Ping</dt><dd id="ping" hidden></dd>
 </dl>
 <div class="tabcap">Total</div>
 <div class="totals">
 <table><thead><tr><th>Traffic</th><th>In</th><th>Out</th></tr></thead>
+<tbody><tr id="packetLoss" hidden><td>Packet loss</td><td id="lossIn" title="Server to client"></td><td id="lossOut" title="Client to server"></td></tr></tbody>
 <tbody id="traffic"></tbody></table>
 </div>
 </div>
