@@ -1,0 +1,12 @@
+[Unit]
+Description=Local socket for Lounge client latency
+
+[Socket]
+ListenStream=/run/lounge-latency.sock
+SocketUser=root
+SocketGroup=lounge-view
+SocketMode=0660
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

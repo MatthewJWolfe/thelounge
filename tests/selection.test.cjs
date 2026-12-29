@@ -4,11 +4,19 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 
 // Run the shipped scripts together, including the actual tree click handlers.
-function viewer(){
+function viewer(origin='http://localhost'){
  const elements=new Map()
+ function events(){
+  const listeners={}
+  return {
+   addEventListener(type,fn){(listeners[type]??=[]).push(fn)},
+   emit(type){for(const fn of listeners[type]||[])fn()}
+  }
+ }
  function element(){
   return {
-   dataset:{},children:[],value:'',textContent:'',
+   ...events(),dataset:{},children:[],value:'',textContent:'',
+   classList:{contains(name){return name==='mini'&&this.mini}},
    append(...nodes){this.children.push(...nodes)},
    prepend(node){this.children.unshift(node)},
    replaceChildren(...nodes){this.children=nodes},
@@ -16,7 +24,7 @@ function viewer(){
    focus(){context.document.activeElement=this},
    getElementsByClassName(){return []},
    querySelectorAll(selector){return selector==='button'?people(this):[]},
-   addEventListener(){},setAttribute(key,value){this[key]=value}
+   setAttribute(key,value){this[key]=value}
   }
  }
  function get(id){
@@ -24,9 +32,10 @@ function viewer(){
   return elements.get(id)
  }
  const context=vm.createContext({
-  document:{getElementById:get,createElement:element,createTextNode:s=>s,addEventListener(){}},
-  window:{addEventListener(){}},location:{hostname:'localhost'},performance,
-  setInterval(){},showWindow(){}
+  document:{...events(),location:{origin},getElementById:get,createElement:element,createTextNode:s=>s},
+  window:events(),location:{hostname:new URL(origin).hostname},performance,
+  MutationObserver:class{constructor(fn){this.fn=fn}observe(node){node.mutate=this.fn}},
+  setInterval(){},showWindow(node){node.open=true;node.classList.mini=false;node.mutate?.()}
  })
  for(const file of ['info','site'])
   vm.runInContext(fs.readFileSync(__dirname+'/../dist/'+file+'.js','utf8'),context)
@@ -157,4 +166,165 @@ test('a legacy live profile is usable, but losing it never switches to a namesak
  display([room('Lobby',a),{name:'Den',parent:-1,users:['Same']}])
  assert.equal(get('stats').hidden,true)
  assert.equal(get('showProfile').disabled,true)
+})
+
+const one='1'.repeat(32),two='2'.repeat(32)
+function pingViewer(origin='https://thelounge.to'){
+ const ui=viewer(origin),{context,get}=ui
+ const calls=[],timers=new Map(),info=get('info')
+ let now=0
+ // Keep the ordinary live viewer lifecycle running without any real network.
+ const events=class {addEventListener(){} close(){}}
+ context.window.EventSource=events
+ Object.assign(context,{
+  EventSource:events,AbortController,performance:{now:()=>now},
+  setTimeout(fn,ms){timers.set(fn,now+ms);return fn},
+  clearTimeout(fn){timers.delete(fn)},
+  fetch(url,opts){
+   return new Promise(resolve=>{
+    calls.push({url,...opts,finish:async(ms,ok=true)=>{
+     resolve({ok,json:async()=>({ms})})
+     await new Promise(done=>setImmediate(done))
+    }})
+   })
+  }
+ })
+ function advance(ms){
+  now+=ms
+  for(const [fn,due] of [...timers])if(due<=now&&timers.delete(fn))fn()
+ }
+ function close(){info.open=false;info.mutate?.();info.emit('close')}
+ function minimize(value){info.classList.mini=value;info.mutate()}
+ const roster=[room('Lobby',['Same',one],['Same',two])]
+ ui.display(roster)
+ return {...ui,roster,calls,advance,close,minimize,ping:()=>get('ping').textContent}
+}
+
+test('one request per explicit opening, never periodic and never sending an address',async()=>{
+ const {calls,people,display,roster,advance,get,ping,close}=pingViewer()
+ advance(30000)
+ display(roster)
+ assert.equal(calls.length,0)
+ people()[1].onclick()
+ assert.equal(calls.length,1)
+ const req=calls[0]
+ assert.equal(req.method,'POST')
+ assert.equal(req.url,'/api/channels?ping=1')
+ assert.equal(req.mode,'same-origin')
+ assert.equal(req.headers['Content-Type'],'text/plain')
+ assert.equal(req.body,two)
+ assert.equal(ping(),'…')
+ await req.finish(12.36)
+ assert.equal(ping(),'≈ 12.4 ms')
+ assert.match(get('ping').title,/ICMP/)
+ assert.equal(get('pingLabel').hidden,false)
+ for(let i=0;i<60;i++){
+  advance(10000)
+  display(roster)
+ }
+ people()[1].onclick()
+ assert.equal(ping(),'≈ 12.4 ms')
+ assert.equal(calls.length,1)
+ close()
+ people()[1].onclick()
+ assert.equal(calls.length,2)
+ await calls[1].finish(null)
+ assert.equal(ping(),'N/A')
+ assert.equal(get('packetLoss').hidden,true)
+ close()
+ advance(30000)
+ display(roster)
+ assert.equal(calls.length,2)
+})
+
+test('changing clients, stale responses, and disconnects cannot cross sessions',async()=>{
+ const {calls,people,display,advance,ping,get}=pingViewer('https://ts.thelounge.to')
+ people()[0].onclick()
+ people()[1].onclick()
+ assert.equal(calls[0].signal.aborted,true)
+ await calls[1].finish(16)
+ await calls[0].finish(90)
+ assert.equal(ping(),'≈ 16 ms')
+ advance(10000)
+ assert.equal(calls.length,2)
+ people()[0].onclick()
+ assert.equal(calls[2].body,one)
+ display([room('Lobby',['Same',two],['Same','3'.repeat(32)])])
+ assert.equal(calls[2].signal.aborted,true)
+ assert.equal(get('stats').hidden,true)
+ await calls[2].finish(100)
+ advance(30000)
+ assert.equal(calls.length,3)
+})
+
+test('restoring a window, tab or page never rechecks latency',()=>{
+ const {calls,people,advance,close,minimize,context:{window,document}}=pingViewer()
+ people()[0].onclick()
+ for(const [stop,start] of [
+  [()=>minimize(true),()=>minimize(false)],
+  [()=>{document.hidden=true;document.emit('visibilitychange')},()=>{document.hidden=false;document.emit('visibilitychange')}],
+  [()=>window.emit('pagehide'),()=>window.emit('pageshow')]
+ ]){
+  const before=calls.length
+  stop()
+  assert.equal(calls.at(-1).signal.aborted,true)
+  advance(20000)
+  assert.equal(calls.length,before)
+  start()
+  advance(20000)
+  assert.equal(calls.length,before)
+  close()
+  people()[0].onclick()
+  assert.equal(calls.length,before+1)
+ }
+})
+
+test('native ping takes precedence while stale, ambiguous and profile-only references never trigger ICMP',async()=>{
+ const {calls,people,display,roster,advance,ping,get,close}=pingViewer()
+ for(const entries of [[['A',undefined,null,one]],[['A','short']],[['A',one],['B',one]]]){
+  display([room('Lobby',...entries)])
+  people()[0].onclick()
+  assert.equal(calls.length,0)
+ }
+ roster[0].details[0].ping=0
+ display(roster)
+ people()[0].onclick()
+ assert.equal(ping(),'0 ms')
+ assert.equal(calls.length,0)
+ roster[0].details[0].ping=null
+ display(roster)
+ assert.equal(calls.length,0)
+ close()
+ people()[0].onclick()
+ assert.equal(calls.length,1)
+ roster[0].details[0].ping=8
+ display(roster)
+ assert.equal(calls[0].signal.aborted,true)
+ await calls[0].finish(10)
+ advance(20000)
+ assert.equal(ping(),'8 ms')
+ assert.equal(get('ping').title,'')
+ assert.equal(calls.length,1)
+ const preview=pingViewer('https://preview.example')
+ preview.people()[1].onclick()
+ assert.equal(preview.calls.length,0)
+})
+
+test('timeouts, invalid readings and errors report N/A without triggering extra attempts',async()=>{
+ const {calls,people,advance,ping,close}=pingViewer()
+ people()[0].onclick()
+ advance(4000)
+ assert.equal(calls[0].signal.aborted,true)
+ await calls[0].finish(9)
+ assert.equal(ping(),'N/A')
+ for(const [ms,ok] of [[-1,true],[5,false],['9',true],[0,true]]){
+  const count=calls.length
+  advance(60000)
+  assert.equal(calls.length,count)
+  close()
+  people()[0].onclick()
+  await calls.at(-1).finish(ms,ok)
+  assert.equal(ping(),ms===0?'≈ 0 ms':'N/A')
+ }
+ assert.equal(calls.length,5)
 })

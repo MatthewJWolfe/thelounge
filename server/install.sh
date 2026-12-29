@@ -3,12 +3,15 @@ set -eu
 cd /opt/lounge-web
 getent group 9987 >/dev/null || groupadd --gid 9987 lounge-ts-logs
 getent passwd lounge-view >/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin lounge-view
+getent passwd lounge-latency >/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin lounge-latency
 install -d -m 0755 dist/rankings
 install -m 644 server/lounge-* /etc/systemd/system/
 if [ -f /etc/systemd/system/ts6-restore-roles.service ] && [ -f /root/ts6-roles/match.py ]; then
  install -D -m644 server/role-events.conf /etc/systemd/system/ts6-restore-roles.service.d/voice-events.conf
 fi
 systemctl daemon-reload
+systemctl enable --now lounge-latency.socket
+systemctl try-restart lounge-latency.service
 systemctl enable --now lounge-rankings.path lounge-rankings.timer lounge-rankings.service
 systemctl enable --now lounge-reader.socket lounge-view.service lounge-history.service lounge-channel-time.service
 systemctl restart lounge-view.service

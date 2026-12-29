@@ -105,7 +105,30 @@ def serialize_snapshot(rooms):
     return json.dumps([dict(rooms[0],profiles=reduced),*rooms[1:]],separators=(',',':'))
 
 
-def serve(feed, recent=None):
+class LatencyRoster:
+    """One-way, private session map. Unavailable latency must never stall the viewer."""
+    def __init__(self):
+        self.stream = None
+        self.targets = {}
+
+    def publish(self, active):
+        self.targets = {s: ip for s, ip in self.targets.items() if s in active}
+        try:
+            if self.stream is None:
+                self.stream = socket.socket(socket.AF_UNIX)
+                self.stream.settimeout(.02)
+                self.stream.connect('/run/lounge-latency.sock')
+            self.stream.sendall(json.dumps(self.targets).encode() + b'\n')
+        except OSError:
+            self.close()
+
+    def close(self):
+        if self.stream is not None:
+            self.stream.close()
+            self.stream = None
+
+
+def serve(feed, recent=None, latency=None):
     feed.run('servernotifyregister event=server')
     feed.run('servernotifyregister event=channel id=0')
     activity=Activity()
@@ -114,6 +137,8 @@ def serve(feed, recent=None):
     def notify(line):
         activity.notify(line)
         sessions.notify(line)
+        if latency and line.startswith(b'notifyclientleftview '):
+            latency.publish({ref for _,ref in sessions.active.values()})
     feed.on_notify=notify
     descs={}
     last=None
@@ -128,8 +153,13 @@ def serve(feed, recent=None):
         now=time.monotonic()
         event=feed.dirty
         feed.dirty=False
-        clients=[r for r in feed.run('clientlist -voice -times -away -groups') if r.get('client_type')=='0']
+        clients=[r for r in feed.run('clientlist -voice -times -away -groups -ip') if r.get('client_type')=='0']
         sessions.assign(clients)
+        # Use the current roster, never a cached clientinfo address or browser input.
+        addresses={r['session']:r.pop('connection_client_ip',None) for r in clients}
+        if latency:
+            latency.targets=addresses
+            latency.publish(set(addresses) if not feed.dirty else set())
         feed.active={r['clid'].encode() for r in clients}
         # Refresh channel metadata and counters independently of presence.
         complete=now>=full
@@ -155,7 +185,7 @@ def serve(feed, recent=None):
                 if not detail or detail[0].get('client_database_id')!=r['client_database_id']:
                     feed.dirty=True
                     continue
-                extra={k:v for k,v in detail[0].items() if k.startswith('connection_') or k=='client_outputonly_muted'}
+                extra={k:v for k,v in detail[0].items() if (k.startswith('connection_') and k!='connection_client_ip') or k=='client_outputonly_muted'}
             current[key]=extra
             r.update(extra)
             if 'client_lastconnected' in r and (not complete or index!=selected):
@@ -208,10 +238,12 @@ if __name__=='__main__':
             return []
     recent=RecentActivity(STATE.with_name('activity.json'),seed)
     paced(roles.connect)
+    latency=LatencyRoster()
     try:
-        serve(Feed(roles.ch),recent)
+        serve(Feed(roles.ch),recent,latency)
     except BrokenPipeError:
         import os
         os._exit(0)
     finally:
+        latency.close()
         roles.ssh.close()

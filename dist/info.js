@@ -108,6 +108,61 @@ function liveClient(session){
 function lossText(value){
  return Number.isFinite(value)&&value>=0&&value<=100?value.toFixed(2)+' %':null
 }
+const infoDialog=document.getElementById('info')
+const pingEnabled=['https://thelounge.to','https://ts.thelounge.to'].includes(document.location?.origin)
+function nativePing(m){
+ return Number.isFinite(m?.ping)&&m.ping>=0
+}
+function canEstimate(m){
+ return pingEnabled&&!nativePing(m)&&/^[0-9a-f]{32}$/.test(m?.session)
+}
+function renderPing(){
+ const m=openUser?.m,estimate=canEstimate(m)
+ const label=$('pingLabel'),value=$('ping')
+ label.hidden=value.hidden=!nativePing(m)&&!estimate
+ label.title=value.title=estimate?'One-time ICMP estimate to the client’s network. A router may answer or block the request.':''
+ if(value.hidden)value.textContent=''
+ else if(nativePing(m))value.textContent=Number(m.ping.toFixed(1))+' ms'
+ else if(openUser.request)value.textContent='…'
+ else value.textContent=openUser.estimate==null?'N/A':'≈ '+Number(openUser.estimate.toFixed(1))+' ms'
+}
+function stopPing(){
+ if(!openUser?.request)return
+ openUser.request.abort()
+ openUser.request=null
+ renderPing()
+}
+// Only an explicit opening or a change of selected client calls this function.
+// Neither roster updates nor restoring a tab or dialog can initiate a ping.
+async function requestPing(user){
+ if(!canEstimate(user.m)||!infoDialog.open||infoDialog.classList.contains('mini')||document.hidden)return
+ const req=user.request=new AbortController()
+ renderPing()
+ const timeout=setTimeout(()=>req.abort(),4000)
+ let ms=null
+ try{
+  const res=await fetch('/api/channels?ping=1',{
+   method:'POST',mode:'same-origin',redirect:'error',referrerPolicy:'strict-origin',
+   credentials:'omit',cache:'no-store',signal:req.signal,
+   headers:{'Content-Type':'text/plain'},body:user.session
+  })
+  if(res.ok){
+   const result=await res.json()
+   if(Number.isFinite(result.ms)&&result.ms>=0)ms=result.ms
+  }
+ }catch{}finally{clearTimeout(timeout)}
+ if(openUser!==user||user.request!==req)return
+ user.request=null
+ user.estimate=req.signal.aborted?null:ms
+ renderPing()
+}
+if(pingEnabled){
+ new MutationObserver(()=>{
+  if(!infoDialog.open||infoDialog.classList.contains('mini'))stopPing()
+ }).observe(infoDialog,{attributes:true,attributeFilter:['class','open']})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPing()})
+ window.addEventListener('pagehide',stopPing)
+}
 function updateUser(){
  if(!openUser)return
  const {name,m,notice}=liveClient(openUser.session)
@@ -115,6 +170,8 @@ function updateUser(){
  openUser.m=m
  $('stats').hidden=!m
  $('notice').textContent=notice||''
+ if(!canEstimate(m)){stopPing();openUser.estimate=null}
+ renderPing()
  if(!m)return
  openUser.name=name
  $('infoTitle').textContent='Connection Info – '+name
@@ -124,9 +181,6 @@ function updateUser(){
  icon.className=icon.hidden?'':'ico person '+m.state
  icon.title=icon.hidden?'':labels[m.state]
  icon.setAttribute('aria-label',icon.title)
- const hasPing=Number.isFinite(m.ping)&&m.ping>=0
- $('pingLabel').hidden=$('ping').hidden=!hasPing
- $('ping').textContent=hasPing?Number(m.ping.toFixed(1))+' ms':''
  const incoming=lossText(m.loss?.[0]),outgoing=lossText(m.loss?.[1])
  $('packetLoss').hidden=incoming==null&&outgoing==null
  $('lossIn').textContent=incoming??'—'
@@ -144,9 +198,14 @@ function updateUser(){
 function showInfo(row){
  if(row.person){
   $('infoTitle').textContent='Connection Info – '+row.name
-  openUser={name:row.name,session:row.session}
+  const opening=!infoDialog.open||!openUser||openUser.session!==row.session
+  if(opening){
+   stopPing()
+   openUser={name:row.name,session:row.session}
+  }
   updateUser()
-  showWindow($('info'))
+  showWindow(infoDialog)
+  if(opening)requestPing(openUser)
  }else{
   $('roomTitle').textContent='Channel Description – '+row.name
   $('description').replaceChildren(bbcode(row.description||'No channel description.'))
@@ -154,7 +213,11 @@ function showInfo(row){
   $('description').scrollTop=0
  }
 }
-document.getElementById('info').addEventListener('close',()=>{openUser=null})
+infoDialog.addEventListener('close',()=>{
+ if(infoDialog.open)return
+ stopPing()
+ openUser=null
+})
 document.getElementById('roomWindow').addEventListener('close',()=>document.getElementById('description').replaceChildren())
 function serverClock(){
  const uptime=data?.[0]?.server?.uptime

@@ -11,13 +11,16 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 LIMIT=4194304
 
 
-def split_snapshot(raw):
+def split_snapshot(raw, pingable=None):
     rooms=json.loads(raw)
     if not isinstance(rooms,list) or not rooms:
         raise ValueError('Empty snapshot')
     activity=rooms[0].pop('activity',[])
     history=rooms[0].pop('history',None)
     profiles=rooms[0].pop('profiles',{})
+    if pingable is not None:
+        pingable.update(d['session'] for r in rooms for d in r.get('details',[])
+                        if d.get('session') and d.get('ping') is None)
     return (json.dumps(rooms,separators=(',',':')).encode(),
             json.dumps(history).encode() if isinstance(history,list) else None,profiles,activity)
 
@@ -74,6 +77,7 @@ class Hub:
     def __init__(self):
         self.condition=threading.Condition()
         self.profiles={}
+        self.pingable=set()
         self.version=0
         self.activity=deque(maxlen=40)
         self.data=self.history=None
@@ -116,7 +120,8 @@ class Hub:
                             line=stream.readline(LIMIT)
                             if not line.endswith(b'\n'):
                                 raise EOFError()
-                            data,history,profiles,activity=split_snapshot(line)
+                            pingable=set()
+                            data,history,profiles,activity=split_snapshot(line,pingable)
                             delay=2
                             with self.condition:
                                 if first:
@@ -124,6 +129,7 @@ class Hub:
                                     self.baseline=self.version+1
                                     first=False
                                 self.profiles=profiles
+                                self.pingable=pingable
                                 self.data,self.history=data,history
                                 self.version+=1
                                 self.activity.extend((self.version,event) for event in activity)
@@ -131,17 +137,59 @@ class Hub:
             except (OSError,EOFError,ValueError,TypeError,AttributeError):
                 with self.condition:
                     self.data=self.history=None
+                    self.pingable=set()
                 time.sleep(delay)
                 delay=min(60,delay*2)
 
 
 hub=Hub()
 streams=threading.BoundedSemaphore(128)
+ping_slots=threading.BoundedSemaphore(24)
+
+
+def client_latency(session):
+    # Only the unprivileged worker can send an echo. The API has no client IPs.
+    if session not in hub.pingable or not ping_slots.acquire(False):
+        return None
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(2.5)
+            s.connect('/run/lounge-latency.sock')
+            s.sendall(session.encode('ascii'))
+            with s.makefile('rb') as stream:
+                ms=json.loads(stream.readline(32))
+            if type(ms) in (float,int) and 0<=ms<=1000 and session in hub.pingable:
+                return ms
+    except (OSError,ValueError):
+        pass
+    finally:
+        ping_slots.release()
+    return None
 
 
 class API(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
+
+    def do_POST(self):
+        if self.path!='/api/channels?ping=1':
+            return self.send_error(404)
+        host=self.headers.get('Host','').lower()
+        if (host not in ('thelounge.to','ts.thelounge.to') or self.headers.get('Origin')!='https://'+host
+                or self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin'):
+            return self.send_error(403)
+        if (self.headers.get_all('Content-Length')!=['32'] or 'Transfer-Encoding' in self.headers
+                or self.headers.get('Content-Type')!='text/plain'):
+            return self.send_error(400)
+        self.connection.settimeout(2)
+        try:
+            token=self.rfile.read(32)
+        except OSError:
+            return self.send_error(408)
+        if not re.fullmatch(rb'[0-9a-f]{32}',token):
+            return self.send_error(400)
+        ms=client_latency(token.decode('ascii'))
+        return self.reply(json.dumps(dict(ms=ms)).encode())
 
     def events(self):
         if not streams.acquire(False):
