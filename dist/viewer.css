@@ -294,6 +294,9 @@ summary::-webkit-details-marker{display:none}
 #profileWindow{width:min(490px,97vw);height:min(448px,90dvh)}
 #channels #profileWindow .body{padding:10px 12px 12px;gap:9px}
 #profileWindow .winTitle,#info .winTitle{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#info .winTitle{display:flex;align-items:center;gap:6px;padding-right:4px}
+#infoTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#infoCountry{flex:none;width:16px;height:12px;background:url(country-flags.webp) no-repeat;background-size:468px 364px;box-shadow:0 0 0 1px #0002;border-radius:1px}
 #profileNotice:empty{display:none}
 #profileWindow #profileContent{display:flex;flex:1;min-height:290px;flex-direction:column}
 #profileContent fieldset{margin:0 0 12px;min-width:0;border:2px groove white;padding:6px 11px 10px;flex:none}

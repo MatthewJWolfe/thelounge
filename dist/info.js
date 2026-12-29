@@ -109,6 +109,16 @@ function lossText(value){
  return Number.isFinite(value)&&value>=0&&value<=100?value.toFixed(2)+' %':null
 }
 const infoDialog=document.getElementById('info')
+const countryNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('en',{type:'region',fallback:'none'}):null
+function showCountry(code){
+ const flag=$('infoCountry')
+ const known=typeof code==='string'&&/^[A-Z]{2}$/.test(code)&&code!=='ZZ'
+ flag.hidden=!known
+ flag.title=known?countryNames?.of(code)||code:''
+ flag.setAttribute('aria-label',flag.title)
+ // The local sheet uses first-letter rows and second-letter columns, with 1px gutters.
+ flag.style.backgroundPosition=known?`-${1+(code.charCodeAt(1)-65)*18}px -${1+(code.charCodeAt(0)-65)*14}px`:''
+}
 const pingEnabled=['https://thelounge.to','https://ts.thelounge.to'].includes(document.location?.origin)
 function nativePing(m){
  return Number.isFinite(m?.ping)&&m.ping>=0
@@ -170,6 +180,7 @@ function updateUser(){
  openUser.m=m
  $('stats').hidden=!m
  $('notice').textContent=notice||''
+ showCountry(m?.country)
  if(!canEstimate(m)){stopPing();openUser.estimate=null}
  renderPing()
  if(!m)return

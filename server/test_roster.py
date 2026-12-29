@@ -28,6 +28,12 @@ class RosterTest(unittest.TestCase):
         self.assertEqual(m['loss'],[None,None])
         self.assertNotIn('192.0',str(m))
 
+    def test_country_uses_only_recognized_server_codes(self):
+        for value in ('US','ca','Gb','NA','xk'):
+            self.assertEqual(metrics(dict(client_country=value))['country'],value.upper())
+        for bad in (None,False,'','ZZ','XX','AA','A1','EU','USA','US ','Uſ','<img>','192.0.2.1'):
+            self.assertNotIn('country',metrics(dict(client_country=bad,connection_client_ip='192.0.2.1')))
+
     def test_network_stats_from_the_selected_session(self):
         m=metrics(dict(connection_ping='12.7',connection_server2client_packetloss_total='0.0125',
                        connection_client2server_packetloss_total='0',connection_packets_sent_total='52',

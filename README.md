@@ -12,7 +12,7 @@ This installation expects Linux with systemd, Docker, Python and an existing hos
 
 For this host, install dist/ and server/ under /opt/lounge-web with root ownership and run sh server/install.sh as root for initial setup. Both thelounge.to and ts.thelounge.to must resolve to this machine. TCP 443 serves HTTPS and TCP 80 redirects to HTTPS. After frontend changes, update the contents of the mounted dist directory in place. Recreate the Caddy container to apply changes to the mounted configuration. Run sh server/check.sh https://ts.thelounge.to to verify the API and python3 -B server/test_roster.py to run offline checks.
 
-Visitors see display names in all occupied rooms, including private rooms. The site does not publish chat, IP addresses or persistent client identifiers. Anyone with the URL can read the data. Search indexing is discouraged but external archiving is possible.
+Visitors see display names and available TeamSpeak country codes for connected users in all occupied rooms, including private rooms. The site does not publish chat, IP addresses or persistent client identifiers. Anyone with the URL can read the data. Search indexing is discouraged but external archiving is possible.
 
 ## Windows-style Channels tab
 
@@ -30,6 +30,10 @@ PYTHONPATH=. python3 -B /opt/lounge-web/server/sync_icons.py
 ```
 
 ## Connection info and descriptions
+
+The country flag after the nickname in the Connection Info title comes from TeamSpeak's `client_country` field on the live voice session. Hover over it to see the country name. Unknown or missing codes leave the title unchanged. The viewer performs no separate location lookup and stores no country history.
+
+The local `dist/country-flags.webp` sprite uses a 26 × 26 grid. The first letter selects the row and the second selects the column, with A at zero. Each 32 × 24 flag has a two-pixel gutter on each side and displays at half size. The source is the intl-tel-input v25.3.1 high-resolution flag sprite, supplemented by flag-icons v7.10.0 for AQ, BV, GS, HM, PN, TF and UM. See `dist/country-flags-LICENSE.txt` for credits and licenses.
 
 Select a user to see connection time, idle time and traffic. The icon after the client name shows Away, Deafened, Muted or Active, in that order of priority. Hover over the icon to read its meaning. Time counters advance locally between updates. Connection Info prefers the individual Ping from ServerQuery. Packet loss appears only when ServerQuery supplies it for that session. In means server to client and Out means client to server. A dash marks a missing direction when the other is available. Server averages appear in Server Connection Info.
 

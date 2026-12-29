@@ -89,7 +89,7 @@ class Feed:
 
 def signature(rows):
     return sorted((r['clid'],r['client_database_id'],r.get('session'),r['cid'],r['client_nickname'],roster.status(r),
-                   r.get('client_channel_group_id',''),r.get('client_servergroups','')) for r in rows)
+                   roster.country_code(r),r.get('client_channel_group_id',''),r.get('client_servergroups','')) for r in rows)
 
 
 def serialize_snapshot(rooms):
@@ -153,7 +153,7 @@ def serve(feed, recent=None, latency=None):
         now=time.monotonic()
         event=feed.dirty
         feed.dirty=False
-        clients=[r for r in feed.run('clientlist -voice -times -away -groups -ip') if r.get('client_type')=='0']
+        clients=[r for r in feed.run('clientlist -voice -times -away -groups -ip -country') if r.get('client_type')=='0']
         sessions.assign(clients)
         # Use the current roster, never a cached clientinfo address or browser input.
         addresses={r['session']:r.pop('connection_client_ip',None) for r in clients}

@@ -15,7 +15,7 @@ function viewer(origin='http://localhost'){
  }
  function element(){
   return {
-   ...events(),dataset:{},children:[],value:'',textContent:'',
+   ...events(),dataset:{},style:{},children:[],value:'',textContent:'',
    classList:{contains(name){return name==='mini'&&this.mini}},
    append(...nodes){this.children.push(...nodes)},
    prepend(node){this.children.unshift(node)},
@@ -51,6 +51,52 @@ function room(name,...people){
   details:people.map(([,session,ping,profile])=>({session,ping,profile,state:'active',traffic:[]}))}
 }
 const first=['Same','one',12],second=['Same','two',95]
+
+test('the title flag follows the selected session through moves and renames',()=>{
+ const html=fs.readFileSync(__dirname+'/../dist/index.html','utf8')
+ assert.match(html,/id="infoTitle">Connection Info<\/span><span id="infoCountry" role="img" hidden>/)
+ const {get,people,display,unavailable}=viewer()
+ const lobby=room('Lobby',first,second)
+ lobby.details[0].country='CA'
+ lobby.details[1].country='US'
+ display([lobby])
+ people()[1].onclick()
+ const flag=get('infoCountry')
+ assert.equal(flag.hidden,false)
+ assert.equal(flag.title,'United States')
+ assert.equal(flag['aria-label'],'United States')
+ assert.equal(flag.style.backgroundPosition,'-325px -281px')
+ const den=room('Den',['Tyler','two',13])
+ den.details[0].country='CA'
+ display([room('Lobby',first),den])
+ assert.equal(get('infoTitle').textContent,'Connection Info – Tyler')
+ assert.equal(flag.title,'Canada')
+ assert.equal(flag.style.backgroundPosition,'-1px -29px')
+ unavailable()
+ assert.equal(flag.hidden,true)
+ assert.equal(flag.title,'')
+ assert.equal(flag.style.backgroundPosition,'')
+ display([den])
+ assert.equal(flag.hidden,false)
+ display([room('Den',['Tyler','new-session',13])])
+ assert.equal(flag.hidden,true)
+})
+
+test('a client without a country never inherits another user’s flag',()=>{
+ const {get,people,display}=viewer()
+ const lobby=room('Lobby',first,second)
+ lobby.details[0].country='DE'
+ display([lobby])
+ people()[0].onclick()
+ assert.equal(get('infoCountry').title,'Germany')
+ people()[1].onclick()
+ for(const code of [undefined,null,'','ZZ','USA','us','../','<img>']){
+  lobby.details[1].country=code
+  display([lobby])
+  assert.equal(get('infoCountry').hidden,true)
+  assert.equal(get('infoCountry')['aria-label'],'')
+ }
+})
 
 test('client name is followed by just the live status icon',()=>{
  const html=fs.readFileSync(__dirname+'/../dist/index.html','utf8').split('id="info"')[1].split('</dialog>')[0]
@@ -220,8 +266,10 @@ test('one request per explicit opening, never periodic and never sending an addr
  assert.equal(get('pingLabel').hidden,false)
  for(let i=0;i<60;i++){
   advance(10000)
+  roster[0].details[1].country=i%2?'CA':'US'
   display(roster)
  }
+ assert.equal(get('infoCountry').title,'Canada')
  people()[1].onclick()
  assert.equal(ping(),'≈ 12.4 ms')
  assert.equal(calls.length,1)
