@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="17" viewBox="0 0 68 17" shape-rendering="crispEdges">
+  <!-- Four 17px cells in up, down, left, right order. -->
+  <path id="up" d="M7 6h1v1H7zM6 7h3v1H6zM5 8h5v1H5zM4 9h7v1H4z"/>
+  <use href="#up" transform="translate(17 16) scale(1 -1)"/>
+  <use href="#up" transform="matrix(0 1 1 0 34 0)"/>
+  <use href="#up" transform="matrix(0 1 -1 0 67 0)"/>
+</svg>
